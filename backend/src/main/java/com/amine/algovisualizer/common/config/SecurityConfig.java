@@ -48,7 +48,9 @@ public class SecurityConfig {
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
                         // public read-only data
                         .requestMatchers(HttpMethod.GET, "/api/algorithms", "/api/algorithms/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/scenarios/public", "/api/stats/**").permitAll()
+                        .requestMatchers("/api/quizzes/attempts/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/scenarios/public", "/api/stats/**", "/api/quizzes",
+                                "/api/quizzes/*", "/api/leaderboard").permitAll()
                         // visitors can record runs; a valid token, if present, links the run to the account
                         .requestMatchers(HttpMethod.POST, "/api/runs").permitAll()
                         .anyRequest().authenticated())

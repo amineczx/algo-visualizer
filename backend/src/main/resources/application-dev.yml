@@ -4,6 +4,9 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:${POSTGRES_PORT:5433}}/${POSTGRES_DB:algovisualizer}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+  flyway:
+    # demo data (users, quizzes, public scenarios) is only loaded in development
+    locations: classpath:db/migration,classpath:db/demo
 
 logging:
   level:

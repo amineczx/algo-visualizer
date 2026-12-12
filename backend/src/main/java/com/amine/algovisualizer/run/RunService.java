@@ -4,6 +4,7 @@ import com.amine.algovisualizer.algorithm.Algorithm;
 import com.amine.algovisualizer.algorithm.AlgorithmService;
 import com.amine.algovisualizer.common.exception.InvalidRequestException;
 import com.amine.algovisualizer.common.web.PageResponse;
+import com.amine.algovisualizer.progress.ProgressService;
 import com.amine.algovisualizer.run.dto.RunRequest;
 import com.amine.algovisualizer.run.dto.RunResponse;
 import com.amine.algovisualizer.scenario.Scenario;
@@ -23,19 +24,22 @@ public class RunService {
     private final UserService userService;
     private final RunMetricsValidator metricsValidator;
     private final RunMapper runMapper;
+    private final ProgressService progressService;
 
     public RunService(RunRepository runRepository, AlgorithmService algorithmService, ScenarioService scenarioService,
-                      UserService userService, RunMetricsValidator metricsValidator, RunMapper runMapper) {
+                      UserService userService, RunMetricsValidator metricsValidator, RunMapper runMapper,
+                      ProgressService progressService) {
         this.runRepository = runRepository;
         this.algorithmService = algorithmService;
         this.scenarioService = scenarioService;
         this.userService = userService;
         this.metricsValidator = metricsValidator;
         this.runMapper = runMapper;
+        this.progressService = progressService;
     }
 
     /**
-     * Records a run.
+     * Records a run and, for an authenticated user, updates its progress in the same transaction.
      *
      * @param userId {@code null} for an anonymous visitor
      */
@@ -58,7 +62,11 @@ public class RunService {
         run.setVisitedNodes(request.visitedNodes());
         run.setPathLength(request.pathLength());
         run.setDurationMs(request.durationMs());
-        return runMapper.toResponse(runRepository.save(run));
+        RunResponse response = runMapper.toResponse(runRepository.save(run));
+        if (userId != null) {
+            progressService.recordRun(userId, algorithm.getId());
+        }
+        return response;
     }
 
     @Transactional(readOnly = true)

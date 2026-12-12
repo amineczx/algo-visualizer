@@ -18,6 +18,8 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # lazy collections (quiz questions, choices) are loaded in batches instead of one query each
+        default_batch_fetch_size: 50
   flyway:
     locations: classpath:db/migration
   data:
