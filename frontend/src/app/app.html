@@ -1,0 +1,16 @@
+<a class="skip-link" href="#main">Aller au contenu</a>
+
+<app-header>
+  <a routerLink="/login" class="btn btn-primary btn-sm">Connexion</a>
+</app-header>
+
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <span>Algo Visualizer · {{ year }}</span>
+  <span class="muted">Tris, Dijkstra, quiz et progression</span>
+</footer>
+
+<app-toasts />

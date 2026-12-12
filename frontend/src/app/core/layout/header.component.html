@@ -1,0 +1,49 @@
+<header class="header">
+  <div class="inner">
+    <a routerLink="/" class="brand" aria-label="Algo Visualizer, accueil">
+      <span class="logo" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </span>
+      <span class="brand-name">Algo<strong>Visualizer</strong></span>
+    </a>
+
+    <nav id="main-nav" class="nav" [class.open]="menuOpen()" aria-label="Navigation principale">
+      @for (link of links; track link.path) {
+        <a
+          [routerLink]="link.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: link.exact ?? false }"
+          ariaCurrentWhenActive="page"
+        >
+          <app-icon [name]="link.icon" [size]="16" />
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+
+    <div class="actions">
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon"
+        (click)="theme.toggle()"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Activer le thème clair' : 'Activer le thème sombre'"
+        [attr.title]="theme.theme() === 'dark' ? 'Thème clair' : 'Thème sombre'"
+      >
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+
+      <ng-content />
+
+      <button
+        type="button"
+        class="btn btn-ghost btn-icon burger"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuOpen()"
+        aria-controls="main-nav"
+        aria-label="Menu"
+      >
+        <app-icon [name]="menuOpen() ? 'x' : 'menu'" />
+      </button>
+    </div>
+  </div>
+</header>
