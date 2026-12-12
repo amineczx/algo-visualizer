@@ -1,0 +1,97 @@
+<a class="back" routerLink="/admin/quizzes"><app-icon name="chevronLeft" [size]="16" /> Tous les quiz</a>
+
+@if (quiz.isLoading()) {
+  <div class="card block"><app-skeleton [lines]="5" /></div>
+} @else if (quiz.error() || (id() !== undefined && id() !== 'new' && !quizId())) {
+  <div class="card">
+    <app-empty-state icon="alert" tone="error" title="Quiz introuvable" [message]="quiz.error() ? loadError() : 'Identifiant invalide.'">
+      <a class="btn" routerLink="/admin/quizzes">Retour</a>
+    </app-empty-state>
+  </div>
+} @else {
+  <section class="card block" aria-labelledby="quiz-form-title">
+    <h2 id="quiz-form-title" class="card-title">{{ quizId() ? 'Quiz' : 'Nouveau quiz' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="saveQuiz()" novalidate>
+      <div class="grid2">
+        <div class="field">
+          <label for="quiz-algo">Algorithme</label>
+          <select id="quiz-algo" class="select" formControlName="algorithmCode">
+            @for (code of codes; track code) {
+              <option [value]="code">{{ labels[code] }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="quiz-title">Titre</label>
+          <input id="quiz-title" class="input" formControlName="title" aria-describedby="quiz-title-error"
+                 [attr.aria-invalid]="!!error(form.controls.title, submitted())" />
+          @if (error(form.controls.title, submitted()); as m) {
+            <p class="error" id="quiz-title-error">{{ m }}</p>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="quiz-description">Description <span class="muted">(facultative)</span></label>
+        <textarea id="quiz-description" class="input" rows="2" formControlName="description"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : quizId() ? 'Enregistrer' : 'Créer le quiz' }}
+      </button>
+    </form>
+  </section>
+
+  @if (current(); as q) {
+    <section aria-labelledby="questions-title">
+      <div class="toolbar">
+        <h2 id="questions-title" class="card-title">Questions ({{ questions().length }})</h2>
+        @if (editing() !== 'new') {
+          <button type="button" class="btn btn-primary" (click)="editing.set('new')"><app-icon name="plus" [size]="16" /> Ajouter une question</button>
+        }
+      </div>
+
+      @if (editing() === 'new') {
+        <app-question-editor [quizId]="q.id" (saved)="onQuestionSaved($event)" (cancelled)="editing.set(null)" />
+      }
+
+      @if (questions().length === 0 && editing() !== 'new') {
+        <div class="card">
+          <app-empty-state icon="book" title="Aucune question" message="Un quiz sans question n'est pas jouable : ajoutez-en au moins une." />
+        </div>
+      }
+
+      <ol class="questions">
+        @for (question of questions(); track question.id; let i = $index) {
+          <li>
+            @if (editing() === question.id) {
+              <app-question-editor [quizId]="q.id" [question]="question" (saved)="onQuestionSaved($event)" (cancelled)="editing.set(null)" />
+            } @else {
+              <article class="card question">
+                <div class="question-head">
+                  <h3>{{ i + 1 }}. {{ question.prompt }} <span class="badge">{{ typeLabels[question.type] }}</span></h3>
+                  <div class="actions">
+                    <button type="button" class="btn btn-sm" (click)="editing.set(question.id)" [attr.aria-label]="'Modifier la question ' + (i + 1)"><app-icon name="edit" [size]="14" /> Modifier</button>
+                    <button type="button" class="btn btn-sm btn-icon btn-danger" (click)="deleteQuestion(question)" [attr.aria-label]="'Supprimer la question ' + (i + 1)" title="Supprimer">
+                      <app-icon name="trash" [size]="14" />
+                    </button>
+                  </div>
+                </div>
+                <ul>
+                  @for (c of sortedChoices(question); track c.id) {
+                    <li [class.correct]="c.correct">
+                      <app-icon [name]="c.correct ? 'check' : 'x'" [size]="14" />
+                      {{ c.label }}
+                      @if (c.correct) {
+                        <span class="visually-hidden">(bonne réponse)</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                <p class="explanation">{{ question.explanation }}</p>
+              </article>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+}

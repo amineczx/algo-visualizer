@@ -1,12 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 
-/**
- * Every page is lazy loaded (its own JS chunk, downloaded on first visit). Pages that are not built
- * yet point to a placeholder.
- */
-const placeholder = () =>
-  import('./shared/components/page-placeholder.component').then((m) => m.PagePlaceholderComponent);
+/** Every page is lazy loaded (its own JS chunk, downloaded on first visit). */
 
 export const routes: Routes = [
   // public
@@ -124,7 +119,34 @@ export const routes: Routes = [
   },
 
   // administrators
-  { path: 'admin', canActivate: [adminGuard], title: 'Administration', loadComponent: placeholder },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./features/admin/admin-layout.component').then((m) => m.AdminLayoutComponent),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'quizzes' },
+      {
+        path: 'quizzes',
+        title: 'Administration · Quiz',
+        loadComponent: () => import('./features/admin/admin-quizzes.component').then((m) => m.AdminQuizzesComponent),
+      },
+      {
+        path: 'quizzes/new',
+        title: 'Administration · Nouveau quiz',
+        loadComponent: () => import('./features/admin/admin-quiz-editor.component').then((m) => m.AdminQuizEditorComponent),
+      },
+      {
+        path: 'quizzes/:id',
+        title: 'Administration · Quiz',
+        loadComponent: () => import('./features/admin/admin-quiz-editor.component').then((m) => m.AdminQuizEditorComponent),
+      },
+      {
+        path: 'users',
+        title: 'Administration · Utilisateurs',
+        loadComponent: () => import('./features/admin/admin-users.component').then((m) => m.AdminUsersComponent),
+      },
+    ],
+  },
 
   {
     path: '**',

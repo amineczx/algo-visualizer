@@ -1,0 +1,56 @@
+<form class="editor" [formGroup]="form" (ngSubmit)="submit()" novalidate [attr.aria-label]="question() ? 'Modifier la question' : 'Nouvelle question'">
+  <div class="top">
+    <div class="field">
+      <label [for]="uid + '-type'">Type</label>
+      <select [id]="uid + '-type'" class="select" formControlName="type">
+        @for (t of types; track t[0]) {
+          <option [value]="t[0]">{{ t[1] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field grow">
+      <label [for]="uid + '-prompt'">Énoncé</label>
+      <textarea [id]="uid + '-prompt'" class="input" rows="2" formControlName="prompt" [attr.aria-describedby]="uid + '-prompt-error'"
+                [attr.aria-invalid]="!!error(form.controls.prompt, submitted())"></textarea>
+      @if (error(form.controls.prompt, submitted()); as m) {
+        <p class="error" [id]="uid + '-prompt-error'">{{ m }}</p>
+      }
+    </div>
+  </div>
+
+  <fieldset class="choices" [attr.aria-describedby]="uid + '-choices-error'">
+    <legend>Choix <span class="muted">(cochez la bonne réponse)</span></legend>
+    @for (choice of choices.controls; track choice; let i = $index) {
+      <div class="choice" [formGroup]="choice" [class.correct]="choice.controls.correct.value">
+        <input type="radio" [name]="uid + '-correct'" [id]="uid + '-correct-' + i" [checked]="choice.controls.correct.value" (change)="markCorrect(i)"
+               [attr.aria-label]="'Bonne réponse : choix ' + (i + 1)" />
+        <label class="visually-hidden" [for]="uid + '-choice-' + i">Choix {{ i + 1 }}</label>
+        <input [id]="uid + '-choice-' + i" class="input" formControlName="label" [placeholder]="'Choix ' + (i + 1)"
+               [attr.aria-invalid]="!!error(choice.controls.label, submitted())" />
+        <button type="button" class="btn btn-ghost btn-icon btn-sm" (click)="removeChoice(i)" [disabled]="choices.length <= min" [attr.aria-label]="'Retirer le choix ' + (i + 1)">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+    }
+    @if (choicesError(); as m) {
+      <p class="error" [id]="uid + '-choices-error'" role="alert">{{ m }}</p>
+    }
+    <button type="button" class="btn btn-sm" (click)="addChoice()" [disabled]="choices.length >= max">
+      <app-icon name="plus" [size]="14" /> Ajouter un choix ({{ choices.length }}/{{ max }})
+    </button>
+  </fieldset>
+
+  <div class="field">
+    <label [for]="uid + '-explanation'">Explication affichée après la correction</label>
+    <textarea [id]="uid + '-explanation'" class="input" rows="2" formControlName="explanation" [attr.aria-describedby]="uid + '-explanation-error'"
+              [attr.aria-invalid]="!!error(form.controls.explanation, submitted())"></textarea>
+    @if (error(form.controls.explanation, submitted()); as m) {
+      <p class="error" [id]="uid + '-explanation-error'">{{ m }}</p>
+    }
+  </div>
+
+  <div class="buttons">
+    <button type="button" class="btn" (click)="cancelled.emit()">Annuler</button>
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : question() ? 'Enregistrer la question' : 'Ajouter la question' }}</button>
+  </div>
+</form>
