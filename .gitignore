@@ -1,0 +1,19 @@
+# Secrets
+.env
+
+# Build output
+target/
+build/
+node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

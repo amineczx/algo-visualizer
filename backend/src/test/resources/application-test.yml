@@ -1,0 +1,10 @@
+# Test profile: the datasource is provided by Testcontainers (see AbstractIntegrationTest).
+spring:
+  flyway:
+    locations: classpath:db/migration
+
+logging:
+  level:
+    root: WARN
+    com.amine.algovisualizer: INFO
+    org.testcontainers: INFO
