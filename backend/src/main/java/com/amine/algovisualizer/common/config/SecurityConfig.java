@@ -1,8 +1,11 @@
 package com.amine.algovisualizer.common.config;
 
+import com.amine.algovisualizer.common.ratelimit.LoginRateLimitFilter;
+import com.amine.algovisualizer.common.ratelimit.LoginRateLimiter;
 import com.amine.algovisualizer.common.security.ProblemDetailSecurityHandler;
 import java.time.Duration;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -18,6 +21,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
@@ -29,7 +34,10 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
                                             JwtAuthenticationConverter jwtAuthenticationConverter,
-                                            ProblemDetailSecurityHandler problemDetailSecurityHandler) throws Exception {
+                                            ProblemDetailSecurityHandler problemDetailSecurityHandler,
+                                            LoginRateLimiter loginRateLimiter,
+                                            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver)
+            throws Exception {
         http
                 // stateless REST API authenticated by bearer tokens: no session, no cookie, so no CSRF risk
                 .csrf(AbstractHttpConfigurer::disable)
@@ -53,7 +61,11 @@ public class SecurityConfig {
                                 "/api/quizzes/*", "/api/leaderboard").permitAll()
                         // visitors can record runs; a valid token, if present, links the run to the account
                         .requestMatchers(HttpMethod.POST, "/api/runs").permitAll()
+                        // administration (also guarded by @PreAuthorize on the controllers: defense in depth)
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                // after CORS, so that a 429 still carries the CORS headers the browser needs to read it
+                .addFilterAfter(new LoginRateLimitFilter(loginRateLimiter, resolver), CorsFilter.class)
                 // validates "Authorization: Bearer <jwt>" on every request (signature, expiry, issuer)
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))

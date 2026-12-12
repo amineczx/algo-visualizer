@@ -1,0 +1,372 @@
+# Algo Visualizer API: requests for the VS Code "REST Client" extension (humao.rest-client).
+# Start the stack (docker compose up -d), then run the requests from top to bottom:
+# named requests (# @name) capture the tokens and ids used by the next ones.
+# Interactive documentation: http://localhost:8080/swagger-ui.html
+
+@baseUrl = http://localhost:8080
+@json = application/json
+
+# Demo account (dev profile only) and admin account (ADMIN_* variables of .env)
+@demoEmail = demo@algovisualizer.dev
+@demoPassword = demo1234
+@adminEmail = admin@algovisualizer.dev
+@adminPassword = change-me-admin-1
+
+@accessToken = {{login.response.body.$.accessToken}}
+@refreshToken = {{login.response.body.$.refreshToken}}
+@adminToken = {{adminLogin.response.body.$.accessToken}}
+
+######################################################################
+# Infrastructure
+######################################################################
+
+### Health
+GET {{baseUrl}}/actuator/health
+
+### Build information
+GET {{baseUrl}}/actuator/info
+
+######################################################################
+# Authentication
+######################################################################
+
+### Register (201 + token pair)
+POST {{baseUrl}}/api/auth/register
+Content-Type: {{json}}
+
+{
+  "email": "jane@example.com",
+  "username": "jane_doe",
+  "password": "password1"
+}
+
+### Login with the demo account (max 5 attempts per minute per IP)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "{{demoEmail}}",
+  "password": "{{demoPassword}}"
+}
+
+### Current user
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+### Refresh: returns a NEW pair, the old refresh token is revoked
+# @name refreshed
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{json}}
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Replaying the old refresh token = reuse detected: 401 and every session of the user is revoked
+POST {{baseUrl}}/api/auth/refresh
+Content-Type: {{json}}
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Logout (204, idempotent). Run "Login" again afterwards.
+POST {{baseUrl}}/api/auth/logout
+Content-Type: {{json}}
+
+{
+  "refreshToken": "{{refreshed.response.body.$.refreshToken}}"
+}
+
+######################################################################
+# Profile
+######################################################################
+
+### Change username
+PATCH {{baseUrl}}/api/users/me
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "username": "demo"
+}
+
+### Change password (204; revokes every refresh token of the account)
+# Commented out so that the demo password stays valid: uncomment to try it.
+# PUT {{baseUrl}}/api/users/me/password
+# Authorization: Bearer {{accessToken}}
+# Content-Type: {{json}}
+#
+# {
+#   "currentPassword": "{{demoPassword}}",
+#   "newPassword": "another-password1"
+# }
+
+### Delete my account (204): careful, irreversible
+# DELETE {{baseUrl}}/api/users/me
+# Authorization: Bearer {{accessToken}}
+
+######################################################################
+# Algorithm catalogue (public)
+######################################################################
+
+### All algorithms
+GET {{baseUrl}}/api/algorithms
+
+### One algorithm (code is case-insensitive)
+GET {{baseUrl}}/api/algorithms/quick_sort
+
+######################################################################
+# Scenarios
+######################################################################
+
+### Public scenarios, filtered by algorithm (public)
+GET {{baseUrl}}/api/scenarios/public?algorithm=DIJKSTRA&page=0&size=10&sort=createdAt,desc
+
+### Create an array scenario (5 to 200 integers between 1 and 1000)
+# @name createScenario
+POST {{baseUrl}}/api/scenarios
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "MERGE_SORT",
+  "title": "My first array",
+  "inputType": "ARRAY",
+  "inputData": [42, 7, 19, 3, 88, 21],
+  "isPublic": false
+}
+
+### Create a grid scenario (up to 50x50, exactly one S and one E, '#' = wall, 2-9 = weighted cell)
+POST {{baseUrl}}/api/scenarios
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "DIJKSTRA",
+  "title": "Small maze",
+  "inputType": "GRID",
+  "inputData": { "cells": ["S..#", ".#..", "..5E"] },
+  "isPublic": true
+}
+
+### My scenarios
+GET {{baseUrl}}/api/scenarios?sort=updatedAt,desc
+Authorization: Bearer {{accessToken}}
+
+### One scenario (403 if private and not mine)
+GET {{baseUrl}}/api/scenarios/{{createScenario.response.body.$.id}}
+Authorization: Bearer {{accessToken}}
+
+### Update (owner only)
+PUT {{baseUrl}}/api/scenarios/{{createScenario.response.body.$.id}}
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "MERGE_SORT",
+  "title": "My first array (shared)",
+  "inputType": "ARRAY",
+  "inputData": [42, 7, 19, 3, 88, 21, 64],
+  "isPublic": true
+}
+
+### Delete (owner only)
+DELETE {{baseUrl}}/api/scenarios/{{createScenario.response.body.$.id}}
+Authorization: Bearer {{accessToken}}
+
+######################################################################
+# Runs and statistics
+######################################################################
+
+### Record a sorting run as a visitor (no token: not linked to an account)
+POST {{baseUrl}}/api/runs
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "BUBBLE_SORT",
+  "inputSize": 20,
+  "comparisons": 190,
+  "swaps": 87,
+  "durationMs": 1800
+}
+
+### Record a pathfinding run as the logged-in user (updates progress)
+POST {{baseUrl}}/api/runs
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "DIJKSTRA",
+  "inputSize": 100,
+  "comparisons": 260,
+  "visitedNodes": 74,
+  "pathLength": 18,
+  "durationMs": 2400
+}
+
+### My run history
+GET {{baseUrl}}/api/runs/me?page=0&size=20&sort=createdAt,desc
+Authorization: Bearer {{accessToken}}
+
+### Statistics by input size, computed in SQL (public)
+GET {{baseUrl}}/api/stats/algorithms?algorithm=BUBBLE_SORT
+
+######################################################################
+# Quizzes and progress
+######################################################################
+
+### Quizzes of an algorithm (public, correct answers hidden)
+# @name quizzes
+GET {{baseUrl}}/api/quizzes?algorithm=BUBBLE_SORT&size=5
+
+### One quiz
+GET {{baseUrl}}/api/quizzes/{{quizzes.response.body.$.content[0].id}}
+
+### Submit an attempt: corrected by the server, progress updated in the same transaction
+POST {{baseUrl}}/api/quizzes/{{quizzes.response.body.$.content[0].id}}/attempts
+Authorization: Bearer {{accessToken}}
+Content-Type: {{json}}
+
+{
+  "answers": [
+    {
+      "questionId": {{quizzes.response.body.$.content[0].questions[0].id}},
+      "choiceId": {{quizzes.response.body.$.content[0].questions[0].choices[2].id}}
+    },
+    {
+      "questionId": {{quizzes.response.body.$.content[0].questions[1].id}},
+      "choiceId": {{quizzes.response.body.$.content[0].questions[1].choices[1].id}}
+    }
+  ]
+}
+
+### My attempts
+GET {{baseUrl}}/api/quizzes/attempts/me?sort=createdAt,desc
+Authorization: Bearer {{accessToken}}
+
+### My progress on every algorithm
+GET {{baseUrl}}/api/progress/me
+Authorization: Bearer {{accessToken}}
+
+### Leaderboard (public): WEEK, MONTH or ALL
+GET {{baseUrl}}/api/leaderboard?period=WEEK
+
+######################################################################
+# Administration (ADMIN role)
+######################################################################
+
+### Admin login
+# @name adminLogin
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{json}}
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Users (emails visible to admins only)
+# @name users
+GET {{baseUrl}}/api/admin/users?sort=createdAt,desc
+Authorization: Bearer {{adminToken}}
+
+### Disable an account (revokes its refresh tokens; an admin cannot disable itself)
+PATCH {{baseUrl}}/api/admin/users/{{users.response.body.$.content[0].id}}/enabled
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "enabled": false
+}
+
+### Quizzes with their correct answers
+GET {{baseUrl}}/api/admin/quizzes?sort=id,asc
+Authorization: Bearer {{adminToken}}
+
+### Create a quiz
+# @name newQuiz
+POST {{baseUrl}}/api/admin/quizzes
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "SELECTION_SORT",
+  "title": "Selection Sort: extra questions",
+  "description": "Created from api.http"
+}
+
+### Update a quiz
+PUT {{baseUrl}}/api/admin/quizzes/{{newQuiz.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "algorithmCode": "MERGE_SORT",
+  "title": "Merge Sort: extra questions",
+  "description": "Updated from api.http"
+}
+
+### Add a question (2 to 6 choices, exactly one correct)
+# @name newQuestion
+POST {{baseUrl}}/api/admin/quizzes/{{newQuiz.response.body.$.id}}/questions
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "type": "COMPLEXITY",
+  "prompt": "What is the space complexity of Merge Sort on arrays?",
+  "explanation": "The merge step needs an auxiliary buffer of size n.",
+  "choices": [
+    { "label": "O(1)" },
+    { "label": "O(log n)" },
+    { "label": "O(n)", "correct": true }
+  ]
+}
+
+### Replace a question and its choices
+PUT {{baseUrl}}/api/admin/questions/{{newQuestion.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "type": "STABILITY",
+  "prompt": "Is Merge Sort stable?",
+  "explanation": "Taking the left element on ties keeps the original order.",
+  "choices": [
+    { "label": "Yes", "correct": true },
+    { "label": "No" }
+  ]
+}
+
+### Add a choice (correct: true would make it the only correct one)
+# @name newChoice
+POST {{baseUrl}}/api/admin/questions/{{newQuestion.response.body.$.id}}/choices
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "label": "Only on linked lists"
+}
+
+### Update a choice (correct: true moves the correct answer here)
+PUT {{baseUrl}}/api/admin/choices/{{newChoice.response.body.$.choices[2].id}}
+Authorization: Bearer {{adminToken}}
+Content-Type: {{json}}
+
+{
+  "label": "Only on linked lists (wrong)"
+}
+
+### Delete a wrong choice (409 for the correct one or below 2 choices)
+DELETE {{baseUrl}}/api/admin/choices/{{newChoice.response.body.$.choices[2].id}}
+Authorization: Bearer {{adminToken}}
+
+### Delete a question
+DELETE {{baseUrl}}/api/admin/questions/{{newQuestion.response.body.$.id}}
+Authorization: Bearer {{adminToken}}
+
+### Delete a quiz (also deletes its attempts)
+DELETE {{baseUrl}}/api/admin/quizzes/{{newQuiz.response.body.$.id}}
+Authorization: Bearer {{adminToken}}

@@ -15,3 +15,10 @@ app:
     secret: test-signing-key-for-integration-tests-only-0123456789
   scheduling:
     enabled: false
+  # the suite logs in hundreds of times from 127.0.0.1; LoginRateLimitIntegrationTest lowers it again
+  rate-limit:
+    login:
+      max-attempts: 100000
+  # no bootstrap admin: tests create their own users (AdminAccountInitializerTest covers the runner)
+  admin:
+    email: ""

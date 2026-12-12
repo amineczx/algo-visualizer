@@ -73,3 +73,12 @@ app:
     access-token-ttl: 15m
     refresh-token-ttl: 7d
     cleanup-cron: "0 0 3 * * *"
+  rate-limit:
+    login:
+      max-attempts: 5
+      window: 1m
+  # initial administrator, created at startup if ADMIN_EMAIL is set and unknown
+  admin:
+    email: ${ADMIN_EMAIL:}
+    username: ${ADMIN_USERNAME:admin}
+    password: ${ADMIN_PASSWORD:}

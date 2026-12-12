@@ -19,6 +19,24 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build: ./backend
+    image: algo-visualizer-backend:latest
+    container_name: algo-visualizer-api
+    restart: unless-stopped
+    # JWT_SECRET, ADMIN_*, CORS_ALLOWED_ORIGINS, POSTGRES_* come from .env
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      # inside the compose network, PostgreSQL is reached by its service name on its internal port
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   pgadmin:
     image: dpage/pgadmin4:latest
     container_name: algo-visualizer-pgadmin

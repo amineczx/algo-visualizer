@@ -121,6 +121,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(problem(ex.getStatus(), ex.getTitle(), ex.getMessage()), request);
     }
 
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex, HttpServletRequest request) {
+        ProblemDetail problem = problem(ex.getStatus(), ex.getTitle(), ex.getMessage());
+        problem.setProperty("retryAfterSeconds", ex.getRetryAfterSeconds());
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return ResponseEntity.status(ex.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(problem);
+    }
+
     // ------------------------------------------------------------------ 401 / 403
 
     @ExceptionHandler(AuthenticationException.class)

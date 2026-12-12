@@ -105,4 +105,12 @@ public abstract class AbstractIntegrationTest {
     protected void makeAdmin(String username) {
         jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE username = ?", username);
     }
+
+    /** Registers a user, promotes it to ADMIN and logs in again (the role is a claim of the access token). */
+    protected String adminBearer(String username) throws Exception {
+        String email = username.toLowerCase() + "@example.com";
+        register(email, username, DEFAULT_PASSWORD);
+        makeAdmin(username);
+        return bearer(login(email, DEFAULT_PASSWORD).accessToken());
+    }
 }
