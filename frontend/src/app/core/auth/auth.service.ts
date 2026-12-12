@@ -33,10 +33,11 @@ export class AuthService {
     return this.storage.getRefreshToken() !== null;
   }
 
+  /** The back end answers 201 with the created user (no tokens): the session is opened by a login. */
   register(request: RegisterRequest): Observable<User> {
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}/auth/register`, request)
-      .pipe(switchMap((response) => this.startSession(response)));
+      .post<User>(`${this.apiUrl}/auth/register`, request)
+      .pipe(switchMap(() => this.login({ email: request.email, password: request.password })));
   }
 
   login(request: LoginRequest): Observable<User> {

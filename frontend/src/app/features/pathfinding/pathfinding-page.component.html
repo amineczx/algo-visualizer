@@ -98,18 +98,18 @@
         </div>
 
         <div class="sliders">
-          <label class="slider">
-            <span>Vitesse <output>{{ speed() }}</output></span>
-            <input type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
-          </label>
-          <label class="slider">
-            <span>Lignes <output>{{ grid().rows }}</output></span>
-            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().rows" (ngModelChange)="resize($event, grid().cols)" />
-          </label>
-          <label class="slider">
-            <span>Colonnes <output>{{ grid().cols }}</output></span>
-            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().cols" (ngModelChange)="resize(grid().rows, $event)" />
-          </label>
+          <div class="slider">
+            <label for="grid-speed">Vitesse <output for="grid-speed">{{ speed() }}</output></label>
+            <input id="grid-speed" type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
+          </div>
+          <div class="slider">
+            <label for="grid-rows">Lignes <output for="grid-rows">{{ grid().rows }}</output></label>
+            <input id="grid-rows" type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().rows" (ngModelChange)="resize($event, grid().cols)" />
+          </div>
+          <div class="slider">
+            <label for="grid-cols">Colonnes <output for="grid-cols">{{ grid().cols }}</output></label>
+            <input id="grid-cols" type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().cols" (ngModelChange)="resize(grid().rows, $event)" />
+          </div>
         </div>
       </div>
 

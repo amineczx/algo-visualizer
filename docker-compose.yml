@@ -31,11 +31,27 @@ services:
       # inside the compose network, PostgreSQL is reached by its service name on its internal port
       DB_HOST: postgres
       DB_PORT: 5432
+      # behind the frontend's nginx: trust its X-Forwarded-For so that the login rate limit sees the
+      # real client instead of the proxy (nginx overwrites the header, clients cannot forge it)
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      APP_RATE_LIMIT_LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: algo-visualizer-frontend:latest
+    container_name: algo-visualizer-web
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-4200}:8080"
+    depends_on:
+      - backend
 
   pgadmin:
     image: dpage/pgadmin4:latest

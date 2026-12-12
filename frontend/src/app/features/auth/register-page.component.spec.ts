@@ -75,7 +75,11 @@ describe('RegisterPageComponent', () => {
     type('register-username', 'alice');
     type('register-password', 'password1');
     submit();
-    backend.expectOne('/api/auth/register').flush({ accessToken: 'a', refreshToken: 'r', tokenType: 'Bearer', expiresIn: 900 });
+    backend.expectOne('/api/auth/register').flush({ id: 'u', email: 'a@b.co', username: 'alice', role: 'USER', createdAt: '' }, { status: 201, statusText: 'Created' });
+    // registering returns the user without tokens: the page then signs in with the same credentials
+    const login = backend.expectOne('/api/auth/login');
+    expect(login.request.body).toEqual({ email: 'a@b.co', password: 'password1' });
+    login.flush({ accessToken: 'a', refreshToken: 'r', tokenType: 'Bearer', expiresIn: 900 });
     backend.expectOne('/api/auth/me').flush({ id: 'u', email: 'a@b.co', username: 'alice', role: 'USER', createdAt: '' });
     await fixture.whenStable();
     expect(navigate).toHaveBeenCalledWith('/history');

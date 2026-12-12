@@ -130,14 +130,14 @@
         </div>
 
         <div class="sliders">
-          <label class="slider">
-            <span>Vitesse <output>{{ speed() }}</output></span>
-            <input type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
-          </label>
-          <label class="slider">
-            <span>Taille <output>{{ size() }}</output></span>
-            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="size()" (ngModelChange)="setSize($event)" />
-          </label>
+          <div class="slider">
+            <label for="sort-speed">Vitesse <output for="sort-speed">{{ speed() }}</output></label>
+            <input id="sort-speed" type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
+          </div>
+          <div class="slider">
+            <label for="sort-size">Taille <output for="sort-size">{{ size() }}</output></label>
+            <input id="sort-size" type="range" [min]="minSize" [max]="maxSize" [ngModel]="size()" (ngModelChange)="setSize($event)" />
+          </div>
         </div>
       </div>
 

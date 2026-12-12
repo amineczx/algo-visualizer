@@ -1,12 +1,15 @@
 # Algo Visualizer
 
 [![Backend CI](../../actions/workflows/backend.yml/badge.svg)](../../actions/workflows/backend.yml)
+[![Frontend CI](../../actions/workflows/frontend.yml/badge.svg)](../../actions/workflows/frontend.yml)
 
 An educational algorithm simulator: watch sorting algorithms and Dijkstra's shortest path run step by
 step, compare their cost on your own inputs, test yourself with quizzes and track your progress.
 
-This repository currently contains the **back end**: a REST API built with Spring Boot 3 and
-PostgreSQL. The Angular front end is coming soon.
+The repository contains a **REST API** (Spring Boot 3, PostgreSQL) in `backend/` and an **Angular
+single-page application** in `frontend/`.
+
+_Screenshots: coming soon._
 
 ## Features
 
@@ -38,7 +41,7 @@ PostgreSQL. The Angular front end is coming soon.
 
 ```mermaid
 flowchart LR
-    client["Angular SPA<br/>(coming soon)"] -- "JSON + Bearer JWT" --> api
+    client["Angular SPA<br/>(nginx)"] -- "JSON + Bearer JWT" --> api
     subgraph api["Spring Boot API"]
         direction TB
         sec["Security filters<br/>CORS · rate limit · JWT"] --> ctrl["Controllers"] --> svc["Services<br/>(transactions)"] --> repo["Repositories<br/>JPA · JdbcClient"]
@@ -57,9 +60,10 @@ Requirements: Docker (with Docker Compose v2).
 
 ```bash
 cp .env.example .env          # then set your own secrets (JWT_SECRET, passwords)
-docker compose up -d --build  # PostgreSQL + API, migrations and demo data applied at startup
-curl http://localhost:8080/actuator/health
+docker compose up -d --build  # PostgreSQL + API + web app, migrations and demo data applied at startup
 ```
+
+Then open **the application: <http://localhost:4200>** (nginx serves the SPA and proxies `/api` to the API).
 
 Then open **Swagger UI: <http://localhost:8080/swagger-ui.html>**. Click *Authorize* and paste the
 `accessToken` returned by `POST /api/auth/login`.
@@ -141,7 +145,23 @@ Spring profiles: `dev` (default, docker-compose database + demo data) and `test`
 - Sorting is restricted to an allow-list, so `sort=passwordHash` cannot be used to infer data.
 - Actuator exposes only `health` and `info`; error responses never include stack traces.
 
-## Frontend: coming soon
+## Frontend
 
-An Angular application (in `frontend/`) will animate the algorithms in the browser, send the metrics
-of each run to this API and display quizzes, progress and the leaderboard.
+| Concern | Choice |
+|---|---|
+| Framework | Angular 22: standalone components, signals, `@if`/`@for`, lazy routes, zoneless, OnPush |
+| Algorithms | Pure TypeScript engine (`src/app/algorithms`): generators yielding steps, metrics computed by the engine, O(1) step back |
+| Styling | SCSS + CSS variables, light/dark theme remembered, responsive, `prefers-reduced-motion` respected |
+| Charts | Plain SVG grouped bar chart with tooltip and table view |
+| Auth | Access token in memory, refresh token in `sessionStorage`, single shared refresh on 401, guards |
+| Tests | Vitest unit tests (`npm run test:ci`), Playwright end-to-end (`npm run e2e`) |
+
+Run it from the sources (API on 8080 required):
+
+```bash
+cd frontend
+npm ci
+npm start            # http://localhost:4200, /api proxied to http://localhost:8080
+npm run test:ci      # unit tests
+npm run e2e          # end-to-end; start the API with LOGIN_MAX_ATTEMPTS / APP_RATE_LIMIT_LOGIN_MAX_ATTEMPTS raised (e.g. 1000)
+```
