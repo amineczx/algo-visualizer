@@ -1,0 +1,132 @@
+<section class="page viz">
+  <header class="page-header">
+    <div>
+      <h1>Dijkstra sur grille</h1>
+      <p>Dessinez des murs, déplacez le départ et l'arrivée, puis regardez l'algorithme trouver le plus court chemin.</p>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" (click)="maze()" [disabled]="grid().rows < 3 || grid().cols < 3">
+        <app-icon name="sparkles" /> Labyrinthe
+      </button>
+      <button type="button" class="btn" (click)="randomWalls()"><app-icon name="shuffle" /> Murs aléatoires</button>
+      <button type="button" class="btn" (click)="clearWalls()" [disabled]="wallCount() === 0"><app-icon name="eraser" /> Effacer</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="main">
+      <article class="card board-card">
+        <header class="board-header">
+          <dl class="metrics">
+            <div>
+              <dt>Cases visitées</dt>
+              <dd>{{ frame()?.metrics?.visitedNodes ?? 0 }}</dd>
+            </div>
+            <div>
+              <dt>Relaxations</dt>
+              <dd>{{ frame()?.metrics?.comparisons ?? 0 }}</dd>
+            </div>
+            <div>
+              <dt>Longueur du chemin</dt>
+              <dd>{{ frame()?.metrics?.pathLength ?? 0 }}</dd>
+            </div>
+            <div>
+              <dt>Temps</dt>
+              <dd>{{ formatSeconds(runner.elapsedMs()) }}</dd>
+            </div>
+          </dl>
+          @switch (runner.report()) {
+            @case ('saving') {
+              <span class="badge">Enregistrement…</span>
+            }
+            @case ('saved') {
+              <span class="badge badge-success"><app-icon name="check" [size]="14" /> Exécution enregistrée</span>
+            }
+            @case ('error') {
+              <span class="badge badge-danger">Non enregistrée</span>
+            }
+          }
+        </header>
+
+        <app-grid-board [grid]="grid()" [frame]="frame()" [editable]="!playing()" (gridChange)="setGrid($event)" />
+        <p class="hint muted">
+          <app-icon name="info" [size]="14" />
+          Cliquez-glissez pour dessiner ou effacer des murs ; faites glisser le départ ou l'arrivée pour les déplacer.
+        </p>
+      </article>
+
+      @if (runner.found() === false) {
+        <div class="result no-path" role="alert">
+          <app-icon name="alert" />
+          <span><strong>Aucun chemin n'existe</strong> : l'arrivée est entourée de murs. {{ frame()?.metrics?.visitedNodes }} cases ont été explorées.</span>
+          <button type="button" class="btn btn-sm" (click)="clearWalls()">Effacer les murs</button>
+        </div>
+      } @else if (runner.found() === true) {
+        <div class="result" role="status">
+          <app-icon name="sparkles" />
+          <span>
+            Plus court chemin : <strong>{{ frame()?.metrics?.pathLength }}</strong> déplacements, après avoir visité
+            <strong>{{ frame()?.metrics?.visitedNodes }}</strong> cases sur {{ grid().rows * grid().cols }}.
+          </span>
+        </div>
+      }
+
+      <div class="card controls">
+        <div class="buttons" role="group" aria-label="Lecture">
+          <button type="button" class="btn btn-icon" (click)="reset()" [disabled]="atStart()" title="Réinitialiser (R)" aria-label="Réinitialiser">
+            <app-icon name="reset" />
+          </button>
+          <button type="button" class="btn btn-icon" (click)="stepBack()" [disabled]="atStart()" title="Étape précédente (←)" aria-label="Étape précédente">
+            <app-icon name="stepBack" />
+          </button>
+          <button type="button" class="btn btn-primary play" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Lecture'" title="Lecture / pause (Espace)">
+            <app-icon [name]="playing() ? 'pause' : 'play'" [filled]="!playing()" />
+            {{ playing() ? 'Pause' : done() ? 'Rejouer' : 'Lecture' }}
+          </button>
+          <button type="button" class="btn btn-icon" (click)="stepForward()" [disabled]="done()" title="Étape suivante (→)" aria-label="Étape suivante">
+            <app-icon name="stepForward" />
+          </button>
+        </div>
+
+        <div class="sliders">
+          <label class="slider">
+            <span>Vitesse <output>{{ speed() }}</output></span>
+            <input type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
+          </label>
+          <label class="slider">
+            <span>Lignes <output>{{ grid().rows }}</output></span>
+            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().rows" (ngModelChange)="resize($event, grid().cols)" />
+          </label>
+          <label class="slider">
+            <span>Colonnes <output>{{ grid().cols }}</output></span>
+            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="grid().cols" (ngModelChange)="resize(grid().rows, $event)" />
+          </label>
+        </div>
+      </div>
+
+      <ul class="legend" aria-label="Légende">
+        <li><span class="swatch start"></span> Départ</li>
+        <li><span class="swatch end"></span> Arrivée</li>
+        <li><span class="swatch wall"></span> Mur</li>
+        <li><span class="swatch visited"></span> Visitée</li>
+        <li><span class="swatch path"></span> Plus court chemin</li>
+        <li class="keys muted"><kbd>Espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> pas à pas · grille au clavier : flèches, <kbd>Espace</kbd>, <kbd>S</kbd>, <kbd>E</kbd></li>
+      </ul>
+    </div>
+
+    <aside class="aside">
+      <app-algorithm-info [algorithm]="catalogue.find('DIJKSTRA')" [status]="catalogue.status()" (retry)="catalogue.load()" />
+      <section class="card how">
+        <h2 class="card-title">Comment ça marche</h2>
+        <ol>
+          <li>Le départ reçoit la distance 0, toutes les autres cases l'infini.</li>
+          <li>On extrait la case non visitée la plus proche (file de priorité) : sa distance devient définitive.</li>
+          <li>On « relâche » ses voisins : si passer par elle raccourcit leur distance, on la met à jour.</li>
+          <li>Dès que l'arrivée est extraite, on remonte les prédécesseurs pour tracer le chemin.</li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+</section>

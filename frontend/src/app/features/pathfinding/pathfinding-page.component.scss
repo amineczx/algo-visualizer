@@ -1,0 +1,56 @@
+.board-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  container-type: inline-size;
+}
+
+.board-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .badge {
+    align-self: flex-start;
+  }
+}
+
+@container (max-width: 560px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.no-path {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.swatch {
+  &.start { background: var(--cell-start); border-radius: 50%; }
+  &.end { border: 2px solid var(--cell-end); border-radius: 50%; }
+  &.wall { background: var(--cell-wall); }
+  &.visited { background: var(--cell-visited); }
+  &.path { background: var(--cell-path); }
+}
+
+.how {
+  ol {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  li + li {
+    margin-top: 6px;
+  }
+}

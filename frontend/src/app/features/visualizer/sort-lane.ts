@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { SORTING_ALGORITHMS, SortFrame, SortPlayback, Stopwatch, recordSort } from '../../algorithms';
-import { RunRequest, SortingAlgorithmCode } from '../../core/models';
+import { ReportStatus, RunRequest, SortingAlgorithmCode } from '../../core/models';
 
-export type ReportStatus = 'idle' | 'saving' | 'saved' | 'error';
+
 
 /**
  * One algorithm running on one array: the recorded steps, the playback position, the stopwatch and

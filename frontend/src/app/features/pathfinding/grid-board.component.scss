@@ -1,0 +1,122 @@
+:host {
+  display: block;
+}
+
+.board {
+  border-radius: var(--radius);
+  outline: none;
+  touch-action: none;
+  user-select: none;
+
+  &:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  &.editable {
+    cursor: crosshair;
+  }
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: var(--cell-grid-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--cell-empty);
+}
+
+.wall {
+  background: var(--cell-wall);
+  animation: pop 160ms ease-out;
+}
+
+.visited {
+  background: var(--cell-visited);
+  animation: visit 420ms ease-out;
+}
+
+.current {
+  background: var(--cell-frontier);
+}
+
+.path {
+  background: var(--cell-path);
+  animation: pop 300ms ease-out;
+}
+
+.start,
+.end {
+  z-index: 1;
+  cursor: grab;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 12%;
+    border-radius: 50%;
+  }
+}
+
+.start::after {
+  background: var(--cell-start);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cell-start) 35%, transparent);
+}
+
+.end::after {
+  border: 3px solid var(--cell-end);
+  background: color-mix(in srgb, var(--cell-end) 25%, transparent);
+}
+
+.end.reached {
+  background: var(--cell-path);
+}
+
+.weight .w {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.cursor {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+@keyframes visit {
+  0% {
+    transform: scale(0.3);
+    border-radius: 50%;
+    background: var(--cell-frontier);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

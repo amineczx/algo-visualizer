@@ -1,3 +1,5 @@
+@use 'styles/visualizer';
+
 /*
  * Design tokens: every colour, radius and shadow is a CSS variable, so that the dark theme is just
  * another set of values on [data-theme='dark'] (set on <html> by ThemeService and an inline script

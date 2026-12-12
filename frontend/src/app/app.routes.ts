@@ -16,7 +16,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/visualizer/visualizer-page.component').then((m) => m.VisualizerPageComponent),
   },
-  { path: 'dijkstra', title: 'Dijkstra', loadComponent: placeholder },
+  {
+    path: 'dijkstra',
+    title: 'Dijkstra',
+    loadComponent: () =>
+      import('./features/pathfinding/pathfinding-page.component').then((m) => m.PathfindingPageComponent),
+  },
   { path: 'gallery', title: 'Galerie publique', loadComponent: placeholder },
   { path: 'scenarios/:id', title: 'Scénario', loadComponent: placeholder },
   { path: 'stats', title: 'Statistiques', loadComponent: placeholder },

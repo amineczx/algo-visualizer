@@ -1,0 +1,26 @@
+<div
+  class="board"
+  [class.editable]="editable()"
+  tabindex="0"
+  role="application"
+  aria-roledescription="grille modifiable"
+  [attr.aria-label]="label()"
+  (keydown)="onKeydown($event)"
+  (focus)="onFocus()"
+  (blur)="focused.set(false)"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp()"
+  (pointercancel)="onPointerUp()"
+  (contextmenu)="$event.preventDefault()"
+>
+  <div class="cells" #cells>
+    @for (state of states(); track $index) {
+      <div [class]="state" [class.cursor]="focused() && $index === cursorIndex()">
+        @if (weightOf($index) > 1) {
+          <span class="w">{{ weightOf($index) }}</span>
+        }
+      </div>
+    }
+  </div>
+</div>

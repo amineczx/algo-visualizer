@@ -44,3 +44,6 @@ export interface SizeRangeStats {
   avgPathLength?: number;
   avgDurationMs?: number;
 }
+
+/** State of the POST /api/runs sent at the end of an animation. */
+export type ReportStatus = 'idle' | 'saving' | 'saved' | 'error';
