@@ -1,9 +1,13 @@
 # Secrets
 .env
 
+# other environment files (the example stays versioned)
+.env.*
+!.env.example
+
 # Build output
 target/
-build/
+/build/
 node_modules/
 
 # IDE
