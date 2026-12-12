@@ -4,6 +4,7 @@ import com.amine.algovisualizer.algorithm.Algorithm;
 import com.amine.algovisualizer.algorithm.AlgorithmCode;
 import com.amine.algovisualizer.algorithm.AlgorithmService;
 import com.amine.algovisualizer.common.exception.ForbiddenException;
+import com.amine.algovisualizer.common.exception.UnauthorizedException;
 import com.amine.algovisualizer.common.exception.ResourceNotFoundException;
 import com.amine.algovisualizer.common.web.PageResponse;
 import com.amine.algovisualizer.scenario.dto.ScenarioRequest;
@@ -46,8 +47,12 @@ public class ScenarioService {
 
     /** The owner can read its scenarios; anyone can read a public one; otherwise 403. */
     @Transactional(readOnly = true)
+    /** @param userId null for a visitor */
     public ScenarioResponse get(UUID userId, Long id) {
         Scenario scenario = find(id);
+        if (!scenario.isVisibleTo(userId) && userId == null) {
+            throw new UnauthorizedException("Sign in to view this private scenario");
+        }
         if (!scenario.isVisibleTo(userId)) {
             throw new ForbiddenException("This scenario is private");
         }

@@ -179,6 +179,22 @@ class ScenarioIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void publicScenarioIsReadableWithoutAccountButPrivateOneIsNot() throws Exception {
+        String alice = bearerFor("alice");
+        long publicId = createAndGetId(alice, scenario("BUBBLE_SORT", "Shared", "ARRAY", ARRAY, true));
+        long privateId = createAndGetId(alice, scenario("BUBBLE_SORT", "Secret", "ARRAY", ARRAY, false));
+
+        mockMvc.perform(get("/api/scenarios/" + publicId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Shared"))
+                .andExpect(jsonPath("$.ownerUsername").value("alice"));
+        mockMvc.perform(get("/api/scenarios/" + privateId)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/scenarios/999")).andExpect(status().isNotFound());
+        // the list of my scenarios still requires a token
+        mockMvc.perform(get("/api/scenarios")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unknownAlgorithmFilterGives400() throws Exception {
         mockMvc.perform(get("/api/scenarios/public?algorithm=NOPE")).andExpect(status().isBadRequest());
     }

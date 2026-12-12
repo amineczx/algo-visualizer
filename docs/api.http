@@ -155,7 +155,7 @@ Content-Type: {{json}}
 GET {{baseUrl}}/api/scenarios?sort=updatedAt,desc
 Authorization: Bearer {{accessToken}}
 
-### One scenario (403 if private and not mine)
+### One scenario: public ones need no token (shareable link); private: 401 visitor, 403 other user
 GET {{baseUrl}}/api/scenarios/{{createScenario.response.body.$.id}}
 Authorization: Bearer {{accessToken}}
 

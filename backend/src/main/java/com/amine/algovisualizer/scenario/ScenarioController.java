@@ -2,6 +2,7 @@ package com.amine.algovisualizer.scenario;
 
 import com.amine.algovisualizer.algorithm.AlgorithmCode;
 import com.amine.algovisualizer.common.security.CurrentUserId;
+import com.amine.algovisualizer.common.security.OptionalCurrentUserId;
 import com.amine.algovisualizer.common.web.PageResponse;
 import com.amine.algovisualizer.common.web.SortWhitelist;
 import com.amine.algovisualizer.scenario.dto.ScenarioRequest;
@@ -66,8 +67,9 @@ public class ScenarioController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a scenario (owner, or anyone if it is public; 403 otherwise)")
-    public ScenarioResponse get(@CurrentUserId UUID userId, @PathVariable Long id) {
+    @Operation(summary = "Get a scenario: public ones are readable without an account (shareable link); "
+            + "a private one is reserved to its owner (401 for a visitor, 403 for another user)")
+    public ScenarioResponse get(@OptionalCurrentUserId UUID userId, @PathVariable Long id) {
         return scenarioService.get(userId, id);
     }
 

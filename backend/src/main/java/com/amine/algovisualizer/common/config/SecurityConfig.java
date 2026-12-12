@@ -59,6 +59,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/quizzes/attempts/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/scenarios/public", "/api/stats/**", "/api/quizzes",
                                 "/api/quizzes/*", "/api/leaderboard").permitAll()
+                        // shareable link to a public scenario (the service still hides private ones)
+                        .requestMatchers(HttpMethod.GET, "/api/scenarios/*").permitAll()
                         // visitors can record runs; a valid token, if present, links the run to the account
                         .requestMatchers(HttpMethod.POST, "/api/runs").permitAll()
                         // administration (also guarded by @PreAuthorize on the controllers: defense in depth)
