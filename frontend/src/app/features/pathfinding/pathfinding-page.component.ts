@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   GRID_MAX,
@@ -6,14 +6,19 @@ import {
   Grid,
   StepClock,
   clearWalls,
+  fromGridData,
   generateMaze,
   randomWalls,
   resizeGrid,
   speedToStepsPerSecond,
+  toGridData,
 } from '../../algorithms';
 import { prefersReducedMotion } from '../../core/a11y/reduced-motion';
 import { AlgorithmService } from '../../core/api/algorithm.service';
 import { RunService } from '../../core/api/run.service';
+import { Scenario, isGridData } from '../../core/models';
+import { ToastService } from '../../core/notifications/toast.service';
+import { ScenarioActions } from '../../shared/scenarios/scenario-actions.service';
 import { AlgorithmInfoComponent } from '../../shared/components/algorithm-info.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { GridBoardComponent } from './grid-board.component';
@@ -32,7 +37,14 @@ const DEFAULT_SPEED = 55;
 })
 export class PathfindingPageComponent {
   private readonly runService = inject(RunService);
+  private readonly scenarioActions = inject(ScenarioActions);
+  private readonly toasts = inject(ToastService);
   protected readonly catalogue = inject(AlgorithmService);
+
+  /** Set by the scenario page (/scenarios/:id): the grid of the scenario is loaded. */
+  readonly scenario = input<Scenario | null>(null);
+  /** Scenario whose grid is on screen; any edit of the grid unlinks it. */
+  protected readonly scenarioId = signal<number | null>(null);
 
   protected readonly minSize = GRID_MIN;
   protected readonly maxSize = GRID_MAX;
@@ -55,6 +67,28 @@ export class PathfindingPageComponent {
   constructor() {
     this.catalogue.load();
     inject(DestroyRef).onDestroy(() => this.stopLoop());
+    effect(() => {
+      const scenario = this.scenario();
+      if (scenario && typeof scenario === 'object' && isGridData(scenario.inputData)) {
+        const data = scenario.inputData;
+        untracked(() => {
+          try {
+            this.setGrid(fromGridData(data));
+            this.scenarioId.set(scenario.id);
+          } catch {
+            this.toasts.error("La grille de ce scénario n'est pas valide.");
+          }
+        });
+      }
+    });
+  }
+
+  protected saveScenario(): void {
+    this.pause();
+    const grid = this.grid();
+    this.scenarioActions
+      .save({ algorithmCode: 'DIJKSTRA', inputType: 'GRID', inputData: toGridData(grid) }, `Grille ${grid.rows}×${grid.cols}`)
+      .subscribe({ next: (saved) => this.scenarioId.set(saved.id), error: () => undefined });
   }
 
   protected formatSeconds(ms: number): string {
@@ -68,6 +102,7 @@ export class PathfindingPageComponent {
     this.pause();
     this.runner.clear();
     this.grid.set(grid);
+    this.scenarioId.set(null);
   }
 
   protected resize(rows: number, cols: number): void {
@@ -177,6 +212,8 @@ export class PathfindingPageComponent {
   private afterSteps(): void {
     const run = this.runner.takeRunToReport();
     if (!run) return;
+    const scenarioId = this.scenarioId();
+    if (scenarioId !== null) run.scenarioId = scenarioId;
     this.announcement.set(
       run.pathLength !== undefined
         ? `Chemin trouvé : ${run.pathLength} déplacements, ${run.visitedNodes} cases visitées`

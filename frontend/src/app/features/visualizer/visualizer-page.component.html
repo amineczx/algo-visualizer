@@ -1,16 +1,27 @@
 <section class="page viz">
   <header class="page-header">
-    <div>
-      <h1>Visualiseur de tris</h1>
-      <p>Regardez chaque comparaison et chaque échange, puis comparez les algorithmes sur le même tableau.</p>
-    </div>
-    <div class="segmented" role="group" aria-label="Mode d'affichage">
+    @if (scenario(); as s) {
+      <div>
+        <p class="eyebrow"><app-icon name="folder" [size]="14" /> Scénario de {{ s.ownerUsername }}</p>
+        <h1>{{ s.title }}</h1>
+        <p>{{ s.inputSize }} valeurs · rejouez-le avec n'importe quel algorithme de tri.</p>
+      </div>
+    } @else {
+      <div>
+        <h1>Visualiseur de tris</h1>
+        <p>Regardez chaque comparaison et chaque échange, puis comparez les algorithmes sur le même tableau.</p>
+      </div>
+    }
+    <div class="row">
+      <button type="button" class="btn" (click)="saveScenario()"><app-icon name="save" [size]="16" /> Sauvegarder ce scénario</button>
+      <div class="segmented" role="group" aria-label="Mode d'affichage">
       <button type="button" [class.active]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">
         <app-icon name="bars" [size]="16" /> Un algorithme
       </button>
       <button type="button" [class.active]="mode() === 'compare'" [attr.aria-pressed]="mode() === 'compare'" (click)="setMode('compare')">
         <app-icon name="columns" [size]="16" /> Comparer
       </button>
+    </div>
     </div>
   </header>
 

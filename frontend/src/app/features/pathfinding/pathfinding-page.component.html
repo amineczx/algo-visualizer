@@ -1,10 +1,19 @@
 <section class="page viz">
   <header class="page-header">
-    <div>
-      <h1>Dijkstra sur grille</h1>
-      <p>Dessinez des murs, déplacez le départ et l'arrivée, puis regardez l'algorithme trouver le plus court chemin.</p>
-    </div>
+    @if (scenario(); as s) {
+      <div>
+        <p class="eyebrow"><app-icon name="folder" [size]="14" /> Scénario de {{ s.ownerUsername }}</p>
+        <h1>{{ s.title }}</h1>
+        <p>Grille de {{ s.inputSize }} cases · modifiez-la librement avant de lancer l'animation.</p>
+      </div>
+    } @else {
+      <div>
+        <h1>Dijkstra sur grille</h1>
+        <p>Dessinez des murs, déplacez le départ et l'arrivée, puis regardez l'algorithme trouver le plus court chemin.</p>
+      </div>
+    }
     <div class="row">
+      <button type="button" class="btn" (click)="saveScenario()"><app-icon name="save" /> Sauvegarder ce scénario</button>
       <button type="button" class="btn" (click)="maze()" [disabled]="grid().rows < 3 || grid().cols < 3">
         <app-icon name="sparkles" /> Labyrinthe
       </button>

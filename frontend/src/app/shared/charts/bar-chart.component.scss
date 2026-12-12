@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.chart {
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.plot {
+  position: relative;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--border);
+  stroke-dasharray: 2 4;
+}
+
+.axis {
+  stroke: var(--text-muted);
+  stroke-opacity: 0.5;
+}
+
+.tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.cat {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bar {
+  stroke: var(--surface);
+  stroke-width: 1;
+  cursor: pointer;
+  transition: opacity 120ms;
+
+  &:focus-visible {
+    outline: none;
+    stroke: var(--text);
+    stroke-width: 2;
+  }
+
+  &.dim {
+    opacity: 0.35;
+  }
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  transform: translate(-50%, calc(-100% - 8px));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+
+  .key {
+    margin-top: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

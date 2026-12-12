@@ -1,0 +1,59 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Mes scénarios</h1>
+      <p>Vos tableaux et grilles sauvegardés. Rendez-les publics pour les partager dans la galerie.</p>
+    </div>
+    <div class="row">
+      <a class="btn" routerLink="/"><app-icon name="bars" [size]="16" /> Nouveau tri</a>
+      <a class="btn" routerLink="/dijkstra"><app-icon name="grid" [size]="16" /> Nouvelle grille</a>
+    </div>
+  </header>
+
+  @if (list.isLoading() && !list.hasValue()) {
+    <div class="grid-cards">
+      @for (s of skeletons; track $index) {
+        <div class="card"><app-skeleton [lines]="1" height="72px" /><app-skeleton [lines]="2" /></div>
+      }
+    </div>
+  } @else if (list.error()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Impossible de charger vos scénarios" [message]="errorMessage()">
+        <button type="button" class="btn" (click)="list.reload()">Réessayer</button>
+      </app-empty-state>
+    </div>
+  } @else if (list.value(); as result) {
+    @if (result.content.length === 0) {
+      <div class="card">
+        <app-empty-state icon="folder" title="Aucun scénario pour l'instant" message="Dans un visualiseur, cliquez sur « Sauvegarder ce scénario » pour garder un tableau ou une grille.">
+          <a class="btn btn-primary" routerLink="/">Ouvrir le visualiseur</a>
+        </app-empty-state>
+      </div>
+    } @else {
+      <p class="muted count">{{ result.totalElements }} scénario{{ result.totalElements > 1 ? 's' : '' }}</p>
+      <div class="grid-cards" [attr.aria-busy]="list.isLoading()">
+        @for (scenario of result.content; track scenario.id) {
+          <app-scenario-card [scenario]="scenario" [showVisibility]="true">
+            <a class="btn btn-sm btn-primary" [routerLink]="['/scenarios', scenario.id]"><app-icon name="play" [size]="14" /> Ouvrir</a>
+            <button type="button" class="btn btn-sm" (click)="rename(scenario)" [disabled]="busyId() === scenario.id" [attr.aria-label]="'Renommer ' + scenario.title">
+              <app-icon name="edit" [size]="14" /> Renommer
+            </button>
+            <button type="button" class="btn btn-sm" (click)="toggleVisibility(scenario)" [disabled]="busyId() === scenario.id" [attr.aria-pressed]="scenario.isPublic"
+                    [attr.aria-label]="(scenario.isPublic ? 'Rendre privé ' : 'Rendre public ') + scenario.title">
+              <app-icon [name]="scenario.isPublic ? 'lock' : 'globe'" [size]="14" /> {{ scenario.isPublic ? 'Rendre privé' : 'Rendre public' }}
+            </button>
+            @if (scenario.isPublic) {
+              <button type="button" class="btn btn-sm btn-icon" (click)="actions.copyLink(scenario)" title="Copier le lien" [attr.aria-label]="'Copier le lien de ' + scenario.title">
+                <app-icon name="link" [size]="14" />
+              </button>
+            }
+            <button type="button" class="btn btn-sm btn-icon btn-danger" (click)="remove(scenario)" [disabled]="busyId() === scenario.id" title="Supprimer" [attr.aria-label]="'Supprimer ' + scenario.title">
+              <app-icon name="trash" [size]="14" />
+            </button>
+          </app-scenario-card>
+        }
+      </div>
+      <app-pagination [page]="result.page" [totalPages]="result.totalPages" (pageChange)="page.set($event)" />
+    }
+  }
+</section>

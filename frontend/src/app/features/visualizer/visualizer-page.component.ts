@@ -3,8 +3,11 @@ import {
   Component,
   DestroyRef,
   computed,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StepClock, randomArray, speedToStepsPerSecond } from '../../algorithms';
@@ -16,8 +19,12 @@ import {
   ARRAY_MAX_SIZE,
   ARRAY_MIN_SIZE,
   SORTING_CODES,
+  Scenario,
   SortingAlgorithmCode,
+  isGridData,
+  isSortingCode,
 } from '../../core/models';
+import { ScenarioActions } from '../../shared/scenarios/scenario-actions.service';
 import { AlgorithmInfoComponent } from '../../shared/components/algorithm-info.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { SortBarsComponent } from './sort-bars.component';
@@ -43,7 +50,13 @@ const DEFAULT_SPEED = 60;
 })
 export class VisualizerPageComponent {
   private readonly runService = inject(RunService);
+  private readonly scenarioActions = inject(ScenarioActions);
   protected readonly catalogue = inject(AlgorithmService);
+
+  /** Set by the scenario page (/scenarios/:id): the visualizer then starts on the saved array. */
+  readonly scenario = input<Scenario | null>(null);
+  /** Scenario whose array is on screen; runs are linked to it until the array changes. */
+  protected readonly scenarioId = signal<number | null>(null);
 
   protected readonly codes = SORTING_CODES;
   protected readonly minSize = ARRAY_MIN_SIZE;
@@ -82,6 +95,34 @@ export class VisualizerPageComponent {
   constructor() {
     this.catalogue.load();
     inject(DestroyRef).onDestroy(() => this.stopLoop());
+    effect(() => {
+      const scenario = this.scenario();
+      if (scenario && typeof scenario === 'object' && !isGridData(scenario.inputData)) {
+        untracked(() => this.loadScenario(scenario, scenario.inputData as number[]));
+      }
+    });
+  }
+
+  private loadScenario(scenario: Scenario, values: readonly number[]): void {
+    this.pause();
+    this.mode.set('single');
+    this.size.set(values.length);
+    this.input.set([...values]);
+    this.laneA.load(this.input(), isSortingCode(scenario.algorithmCode) ? scenario.algorithmCode : this.laneA.code());
+    this.laneB.load(this.input());
+    this.scenarioId.set(scenario.id);
+    this.tick.update((t) => t + 1);
+  }
+
+  protected saveScenario(): void {
+    this.pause();
+    const values = [...this.input()];
+    this.scenarioActions
+      .save(
+        { algorithmCode: this.laneA.code(), inputType: 'ARRAY', inputData: values },
+        `${this.label(this.laneA.code())} · ${values.length} valeurs`,
+      )
+      .subscribe({ next: (saved) => this.scenarioId.set(saved.id), error: () => undefined });
   }
 
   protected label(code: SortingAlgorithmCode): string {
@@ -155,6 +196,7 @@ export class VisualizerPageComponent {
   protected newArray(): void {
     this.pause();
     this.input.set(randomArray(this.size()));
+    this.scenarioId.set(null);
     this.laneA.load(this.input());
     this.laneB.load(this.input());
     this.tick.update((t) => t + 1);
@@ -240,6 +282,8 @@ export class VisualizerPageComponent {
     for (const lane of this.lanes()) {
       const run = lane.takeRunToReport();
       if (!run) continue;
+      const scenarioId = this.scenarioId();
+      if (scenarioId !== null) run.scenarioId = scenarioId;
       const { comparisons, swaps } = lane.frame().metrics;
       this.announcement.set(`${this.label(lane.code())} terminé : ${comparisons} comparaisons, ${swaps} ${this.swapLabel(lane.code()).toLowerCase()}`);
       lane.report.set('saving');

@@ -1,5 +1,5 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   TitleStrategy,
   provideRouter,
@@ -27,5 +27,6 @@ export const appConfig: ApplicationConfig = {
     // so that guards see the right state on a reload
     provideAppInitializer(() => inject(AuthService).restoreSession()),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
+    { provide: LOCALE_ID, useValue: 'fr' },
   ],
 };

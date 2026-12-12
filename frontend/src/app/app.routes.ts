@@ -15,17 +15,36 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Visualiseur de tris',
     loadComponent: () =>
-      import('./features/visualizer/visualizer-page.component').then((m) => m.VisualizerPageComponent),
+      import('./features/visualizer/visualizer-page.component').then(
+        (m) => m.VisualizerPageComponent,
+      ),
   },
   {
     path: 'dijkstra',
     title: 'Dijkstra',
     loadComponent: () =>
-      import('./features/pathfinding/pathfinding-page.component').then((m) => m.PathfindingPageComponent),
+      import('./features/pathfinding/pathfinding-page.component').then(
+        (m) => m.PathfindingPageComponent,
+      ),
   },
-  { path: 'gallery', title: 'Galerie publique', loadComponent: placeholder },
-  { path: 'scenarios/:id', title: 'Scénario', loadComponent: placeholder },
-  { path: 'stats', title: 'Statistiques', loadComponent: placeholder },
+  {
+    path: 'gallery',
+    title: 'Galerie publique',
+    loadComponent: () =>
+      import('./features/scenarios/gallery-page.component').then((m) => m.GalleryPageComponent),
+  },
+  {
+    path: 'scenarios/:id',
+    title: 'Scénario',
+    loadComponent: () =>
+      import('./features/scenarios/scenario-page.component').then((m) => m.ScenarioPageComponent),
+  },
+  {
+    path: 'stats',
+    title: 'Statistiques',
+    loadComponent: () =>
+      import('./features/stats/stats-page.component').then((m) => m.StatsPageComponent),
+  },
   { path: 'quiz', title: 'Quiz', loadComponent: placeholder },
   { path: 'leaderboard', title: 'Classement', loadComponent: placeholder },
 
@@ -34,19 +53,40 @@ export const routes: Routes = [
     path: 'login',
     title: 'Connexion',
     canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/login-page.component').then((m) => m.LoginPageComponent),
+    loadComponent: () =>
+      import('./features/auth/login-page.component').then((m) => m.LoginPageComponent),
   },
   {
     path: 'register',
     title: 'Inscription',
     canActivate: [guestGuard],
-    loadComponent: () => import('./features/auth/register-page.component').then((m) => m.RegisterPageComponent),
+    loadComponent: () =>
+      import('./features/auth/register-page.component').then((m) => m.RegisterPageComponent),
   },
 
   // signed-in users
-  { path: 'progress', canActivate: [authGuard], title: 'Ma progression', loadComponent: placeholder },
-  { path: 'history', canActivate: [authGuard], title: 'Mon historique', loadComponent: placeholder },
-  { path: 'my-scenarios', canActivate: [authGuard], title: 'Mes scénarios', loadComponent: placeholder },
+  {
+    path: 'progress',
+    canActivate: [authGuard],
+    title: 'Ma progression',
+    loadComponent: placeholder,
+  },
+  {
+    path: 'history',
+    canActivate: [authGuard],
+    title: 'Mon historique',
+    loadComponent: () =>
+      import('./features/history/history-page.component').then((m) => m.HistoryPageComponent),
+  },
+  {
+    path: 'my-scenarios',
+    canActivate: [authGuard],
+    title: 'Mes scénarios',
+    loadComponent: () =>
+      import('./features/scenarios/my-scenarios-page.component').then(
+        (m) => m.MyScenariosPageComponent,
+      ),
+  },
   { path: 'profile', canActivate: [authGuard], title: 'Mon profil', loadComponent: placeholder },
 
   // administrators
@@ -55,6 +95,7 @@ export const routes: Routes = [
   {
     path: '**',
     title: 'Page introuvable',
-    loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
+    loadComponent: () =>
+      import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
   },
 ];

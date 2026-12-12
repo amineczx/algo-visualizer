@@ -1,0 +1,41 @@
+<figure class="chart">
+  @if (series().length > 1) {
+    <ul class="legend" aria-label="Légende">
+      @for (s of series(); track s.key) {
+        <li><span class="key" [style.background]="s.color"></span>{{ s.label }}</li>
+      }
+    </ul>
+  }
+  <div class="plot">
+    <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.height]="height" role="img" [attr.aria-label]="label()">
+      @for (t of ticks(); track $index) {
+        <line class="grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
+        <text class="tick" [attr.x]="pad.left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ short(t.value) }}</text>
+      }
+      @for (g of groups(); track g.category) {
+        <text class="tick cat" [attr.x]="g.cx" [attr.y]="height - 12" text-anchor="middle">{{ g.category }}</text>
+        @for (bar of g.bars; track bar.series.key) {
+          <path
+            class="bar"
+            [class.dim]="hovered() && hovered() !== bar"
+            [attr.d]="path(bar)"
+            [style.fill]="bar.series.color"
+            tabindex="0"
+            [attr.aria-label]="bar.series.label + ', ' + bar.category + ' : ' + short(bar.value) + ' ' + unit()"
+            (mouseenter)="hovered.set(bar)"
+            (mouseleave)="hovered.set(null)"
+            (focus)="hovered.set(bar)"
+            (blur)="hovered.set(null)"
+          />
+        }
+      }
+      <line class="axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="height - pad.bottom" [attr.y2]="height - pad.bottom" />
+    </svg>
+    @if (hovered(); as bar) {
+      <div class="tooltip" role="presentation" [style.left.%]="tooltipLeft(bar)" [style.top.%]="tooltipTop(bar)">
+        <span class="key" [style.background]="bar.series.color"></span>
+        <span><strong>{{ bar.series.label }}</strong> · {{ bar.category }}<br />{{ bar.value | number: '1.0-1' }} {{ unit() }}</span>
+      </div>
+    }
+  </div>
+</figure>

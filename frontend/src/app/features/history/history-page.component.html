@@ -1,0 +1,70 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Mon historique</h1>
+      <p>Toutes les animations que vous avez menées jusqu'au bout lorsque vous étiez connecté.</p>
+    </div>
+    <div class="field sort">
+      <label for="history-sort">Trier par</label>
+      <select id="history-sort" class="select" [ngModel]="sort()" (ngModelChange)="setSort($event)">
+        @for (s of sorts; track s.value) {
+          <option [value]="s.value">{{ s.label }}</option>
+        }
+      </select>
+    </div>
+  </header>
+
+  @if (history.isLoading() && !history.hasValue()) {
+    <div class="card"><app-skeleton [lines]="8" height="22px" /></div>
+  } @else if (history.error()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Impossible de charger l'historique" [message]="errorMessage()">
+        <button type="button" class="btn" (click)="history.reload()">Réessayer</button>
+      </app-empty-state>
+    </div>
+  } @else if (history.value(); as result) {
+    @if (result.content.length === 0) {
+      <div class="card">
+        <app-empty-state icon="history" title="Aucune exécution enregistrée" message="Lancez une animation jusqu'à la fin : elle apparaîtra ici et comptera pour votre progression.">
+          <a class="btn btn-primary" routerLink="/">Lancer un tri</a>
+          <a class="btn" routerLink="/dijkstra">Essayer Dijkstra</a>
+        </app-empty-state>
+      </div>
+    } @else {
+      <p class="muted total">{{ result.totalElements }} exécution{{ result.totalElements > 1 ? 's' : '' }}</p>
+      <div class="card table-wrap" [attr.aria-busy]="history.isLoading()">
+        <table class="table">
+          <caption class="visually-hidden">Historique des exécutions, page {{ result.page + 1 }} sur {{ result.totalPages }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Algorithme</th>
+              <th scope="col" class="num">Taille</th>
+              <th scope="col" class="num">Comparaisons</th>
+              <th scope="col">Travail</th>
+              <th scope="col" class="num">Durée</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (run of result.content; track run.id) {
+              <tr>
+                <td>{{ run.createdAt | date: 'd MMM y, HH:mm' }}</td>
+                <td class="algo">
+                  {{ labels[run.algorithmCode] }}
+                  @if (run.scenarioId) {
+                    <a [routerLink]="['/scenarios', run.scenarioId]" class="badge">scénario</a>
+                  }
+                </td>
+                <td class="num">{{ run.inputSize | number }}</td>
+                <td class="num">{{ run.comparisons | number }}</td>
+                <td>{{ work(run) }}</td>
+                <td class="num">{{ seconds(run.durationMs) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="result.page" [totalPages]="result.totalPages" (pageChange)="page.set($event)" />
+    }
+  }
+</section>

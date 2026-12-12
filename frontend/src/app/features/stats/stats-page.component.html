@@ -1,0 +1,139 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Statistiques</h1>
+      <p>Moyennes calculées sur toutes les exécutions enregistrées, visiteurs compris, par tranche de taille d'entrée.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Affichage">
+      <button type="button" [class.active]="view() === 'chart'" [attr.aria-pressed]="view() === 'chart'" (click)="view.set('chart')">
+        <app-icon name="chart" [size]="16" /> Graphiques
+      </button>
+      <button type="button" [class.active]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="view.set('table')">
+        <app-icon name="columns" [size]="16" /> Tableaux
+      </button>
+    </div>
+  </header>
+
+  @if (stats.isLoading()) {
+    <div class="tiles">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="card"><app-skeleton [lines]="2" /></div>
+      }
+    </div>
+    <div class="card"><app-skeleton [lines]="1" height="260px" /></div>
+  } @else if (stats.error()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Impossible de charger les statistiques" [message]="errorMessage()">
+        <button type="button" class="btn" (click)="stats.reload()">Réessayer</button>
+      </app-empty-state>
+    </div>
+  } @else if (totalRuns() === 0) {
+    <div class="card">
+      <app-empty-state icon="chart" title="Pas encore de données" message="Les statistiques apparaîtront dès les premières exécutions enregistrées." />
+    </div>
+  } @else {
+    <ul class="tiles" aria-label="Nombre d'exécutions par algorithme">
+      @for (s of stats.hasValue() ? stats.value() : []; track s.algorithmCode) {
+        <li class="card tile">
+          <span class="muted">{{ labels[s.algorithmCode] }}</span>
+          <strong>{{ s.totalRuns | number }}</strong>
+          <span class="muted small">exécution{{ s.totalRuns > 1 ? 's' : '' }}</span>
+        </li>
+      }
+    </ul>
+
+    @if (sortSeries().length) {
+      <section class="card block">
+        <header class="block-header">
+          <h2 class="card-title">Tris : {{ labelOf(sortMetrics, sortMetric()).toLowerCase() }} moyennes par taille de tableau</h2>
+          <div class="chips" role="group" aria-label="Mesure affichée pour les tris">
+            @for (m of sortMetrics; track m.key) {
+              <button type="button" class="btn btn-sm" [class.btn-primary]="sortMetric() === m.key" [attr.aria-pressed]="sortMetric() === m.key" (click)="sortMetric.set(m.key)">{{ m.label }}</button>
+            }
+          </div>
+        </header>
+        @if (view() === 'chart') {
+          <app-bar-chart
+            [categories]="sortRanges().map(r => r.range)"
+            [series]="sortSeries()"
+            [unit]="unitOf(sortMetrics, sortMetric())"
+            [label]="'Graphique en barres : ' + labelOf(sortMetrics, sortMetric()) + ' moyennes par algorithme de tri et par taille'"
+          />
+          <p class="note muted">Taille du tableau en abscisse. La durée dépend de la vitesse d'animation choisie : comparez plutôt les comparaisons et échanges.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">{{ labelOf(sortMetrics, sortMetric()) }} moyennes par algorithme et taille</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Algorithme</th>
+                  @for (r of sortRanges(); track r.range) {
+                    <th scope="col" class="num">{{ r.range }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of sortSeries(); track s.key) {
+                  <tr>
+                    <th scope="row">{{ s.label }}</th>
+                    @for (v of s.values; track $index) {
+                      <td class="num">{{ v === null ? '—' : (v | number: '1.0-1') }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    @if (pathSeries().length) {
+      <section class="card block">
+        <header class="block-header">
+          <h2 class="card-title">Dijkstra : {{ labelOf(pathMetrics, pathMetric()).toLowerCase() }} en moyenne par taille de grille</h2>
+          <div class="chips" role="group" aria-label="Mesure affichée pour Dijkstra">
+            @for (m of pathMetrics; track m.key) {
+              <button type="button" class="btn btn-sm" [class.btn-primary]="pathMetric() === m.key" [attr.aria-pressed]="pathMetric() === m.key" (click)="pathMetric.set(m.key)">{{ m.label }}</button>
+            }
+          </div>
+        </header>
+        @if (view() === 'chart') {
+          <app-bar-chart
+            [categories]="pathRanges().map(r => r.range)"
+            [series]="pathSeries()"
+            [unit]="unitOf(pathMetrics, pathMetric())"
+            [label]="'Graphique en barres : ' + labelOf(pathMetrics, pathMetric()) + ' moyennes de Dijkstra par taille de grille'"
+          />
+          <p class="note muted">Nombre de cases de la grille en abscisse.</p>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="visually-hidden">Dijkstra : moyennes par taille de grille</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Cases</th>
+                  <th scope="col" class="num">Exécutions</th>
+                  <th scope="col" class="num">Cases visitées</th>
+                  <th scope="col" class="num">Chemin</th>
+                  <th scope="col" class="num">Durée (ms)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of dijkstra()?.sizeRanges ?? []; track r.range) {
+                  <tr>
+                    <th scope="row">{{ r.range }}</th>
+                    <td class="num">{{ r.runsCount }}</td>
+                    <td class="num">{{ r.avgVisitedNodes === undefined ? '—' : (r.avgVisitedNodes | number: '1.0-1') }}</td>
+                    <td class="num">{{ r.avgPathLength === undefined ? '—' : (r.avgPathLength | number: '1.0-1') }}</td>
+                    <td class="num">{{ r.avgDurationMs === undefined ? '—' : (r.avgDurationMs | number: '1.0-0') }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</section>
