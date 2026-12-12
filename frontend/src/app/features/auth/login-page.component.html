@@ -43,7 +43,7 @@
             [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
             [attr.aria-pressed]="showPassword()"
           >
-            <app-icon [name]="showPassword() ? 'lock' : 'search'" [size]="16" />
+            <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="16" />
           </button>
         </div>
         @if (error(form.controls.password, submitted()); as message) {

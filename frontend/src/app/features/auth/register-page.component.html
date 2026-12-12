@@ -60,7 +60,7 @@
             [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
             [attr.aria-pressed]="showPassword()"
           >
-            <app-icon [name]="showPassword() ? 'lock' : 'search'" [size]="16" />
+            <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="16" />
           </button>
         </div>
         <p class="hint" id="register-password-hint">Au moins 8 caractères, dont un chiffre.</p>
