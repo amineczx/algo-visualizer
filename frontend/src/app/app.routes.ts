@@ -45,8 +45,35 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/stats/stats-page.component').then((m) => m.StatsPageComponent),
   },
-  { path: 'quiz', title: 'Quiz', loadComponent: placeholder },
-  { path: 'leaderboard', title: 'Classement', loadComponent: placeholder },
+  {
+    path: 'quiz',
+    title: 'Quiz',
+    loadComponent: () =>
+      import('./features/quiz/quiz-list-page.component').then((m) => m.QuizListPageComponent),
+  },
+  {
+    path: 'quiz/attempts',
+    canActivate: [authGuard],
+    title: 'Mes tentatives',
+    loadComponent: () =>
+      import('./features/quiz/quiz-attempts-page.component').then(
+        (m) => m.QuizAttemptsPageComponent,
+      ),
+  },
+  {
+    path: 'quiz/:id',
+    title: 'Quiz',
+    loadComponent: () =>
+      import('./features/quiz/quiz-play-page.component').then((m) => m.QuizPlayPageComponent),
+  },
+  {
+    path: 'leaderboard',
+    title: 'Classement',
+    loadComponent: () =>
+      import('./features/leaderboard/leaderboard-page.component').then(
+        (m) => m.LeaderboardPageComponent,
+      ),
+  },
 
   // guests only
   {
@@ -69,7 +96,8 @@ export const routes: Routes = [
     path: 'progress',
     canActivate: [authGuard],
     title: 'Ma progression',
-    loadComponent: placeholder,
+    loadComponent: () =>
+      import('./features/progress/progress-page.component').then((m) => m.ProgressPageComponent),
   },
   {
     path: 'history',
@@ -87,7 +115,13 @@ export const routes: Routes = [
         (m) => m.MyScenariosPageComponent,
       ),
   },
-  { path: 'profile', canActivate: [authGuard], title: 'Mon profil', loadComponent: placeholder },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    title: 'Mon profil',
+    loadComponent: () =>
+      import('./features/profile/profile-page.component').then((m) => m.ProfilePageComponent),
+  },
 
   // administrators
   { path: 'admin', canActivate: [adminGuard], title: 'Administration', loadComponent: placeholder },

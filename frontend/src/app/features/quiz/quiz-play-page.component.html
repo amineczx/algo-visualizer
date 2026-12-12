@@ -1,0 +1,115 @@
+<section class="page">
+  @if (quiz.isLoading()) {
+    <div class="play card"><app-skeleton [lines]="6" /></div>
+  } @else if (quiz.error() || invalidId()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Quiz indisponible" [message]="quiz.error() ? errorMessage() : 'Ce lien n\'est pas valide.'">
+        <a class="btn" routerLink="/quiz">Retour aux quiz</a>
+      </app-empty-state>
+    </div>
+  } @else if (current(); as q) {
+    <div class="play">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow"><app-icon name="book" [size]="14" /> Quiz · {{ labels[q.algorithmCode] }}</p>
+          <h1>{{ q.title }}</h1>
+          @if (q.description) {
+            <p>{{ q.description }}</p>
+          }
+        </div>
+      </header>
+
+      @if (!auth.isAuthenticated()) {
+        <div class="card">
+          <app-empty-state icon="lock" title="Connectez-vous pour jouer" message="Votre score est enregistré et fait progresser l'algorithme : il faut un compte pour répondre.">
+            <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/quiz/' + q.id }">Se connecter</a>
+            <a class="btn" routerLink="/register" [queryParams]="{ returnUrl: '/quiz/' + q.id }">Créer un compte</a>
+          </app-empty-state>
+        </div>
+      } @else if (questions().length === 0) {
+        <div class="card"><app-empty-state icon="book" title="Ce quiz n'a pas encore de questions" /></div>
+      } @else if (result(); as r) {
+        <!-- results -->
+        <div class="card score" role="status">
+          <div class="ring" [class.passed]="r.passed" [class.failed]="!r.passed" [style.--p]="r.percentage" aria-hidden="true">
+            <strong>{{ r.percentage }}%</strong>
+          </div>
+          <div class="score-text">
+            <h2>{{ r.passed ? 'Quiz réussi !' : 'Pas encore…' }}</h2>
+            <p>Score : <strong>{{ r.score }} / {{ r.maxScore }}</strong> ({{ r.percentage }} %). Seuil de réussite : {{ r.progress.passingScore }} %.</p>
+            <p class="muted">
+              Progression {{ labels[r.algorithmCode] }} : <strong>{{ r.progress.completionPercentage }} %</strong>
+              @if (r.progress.completed) {
+                · algorithme maîtrisé
+              } @else if (r.progress.runsCount < r.progress.requiredRuns) {
+                · encore {{ r.progress.requiredRuns - r.progress.runsCount }} exécution(s) à terminer dans le visualiseur
+              }
+            </p>
+          </div>
+        </div>
+
+        <h2 class="card-title">Correction</h2>
+        <ol class="review">
+          @for (question of questions(); track question.id; let i = $index) {
+            @if (review(question.id); as rv) {
+              <li class="card review-item" [class.wrong]="!rv.correct">
+                <h3>
+                  <app-icon [name]="rv.correct ? 'check' : 'x'" [class]="rv.correct ? 'ok' : 'ko'" [size]="18" />
+                  <span><span class="visually-hidden">{{ rv.correct ? 'Bonne réponse' : 'Mauvaise réponse' }} : </span>{{ i + 1 }}. {{ question.prompt }}</span>
+                </h3>
+                <p>Votre réponse : <strong [class]="rv.correct ? 'ok' : 'ko'">{{ rv.selectedChoiceId === undefined ? 'sans réponse' : choiceLabel(question, rv.selectedChoiceId) }}</strong></p>
+                @if (!rv.correct) {
+                  <p>Bonne réponse : <strong class="ok">{{ choiceLabel(question, rv.correctChoiceId) }}</strong></p>
+                }
+                <p class="explanation">{{ rv.explanation }}</p>
+              </li>
+            }
+          }
+        </ol>
+        <div class="nav">
+          <a class="btn" routerLink="/quiz"><app-icon name="chevronLeft" [size]="16" /> Autres quiz</a>
+          <div class="row">
+            <a class="btn" routerLink="/progress">Ma progression</a>
+            <button type="button" class="btn btn-primary" (click)="restart()"><app-icon name="reset" [size]="16" /> Rejouer</button>
+          </div>
+        </div>
+      } @else if (question(); as question) {
+        <!-- one question at a time -->
+        <div class="step">
+          <span>Question {{ index() + 1 }} sur {{ questions().length }}</span>
+          <span>{{ answeredCount() }} répondue{{ answeredCount() > 1 ? 's' : '' }}</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Avancement du quiz" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="progress()"></span>
+        </div>
+
+        <div class="card question">
+          <fieldset>
+            <legend>
+              <span class="badge">{{ typeLabels[question.type] }}</span><br />
+              {{ question.prompt }}
+            </legend>
+            <div class="choices">
+              @for (choice of question.choices; track choice.id) {
+                <label class="choice" [class.selected]="selected() === choice.id">
+                  <input type="radio" [name]="'q' + question.id" [value]="choice.id" [checked]="selected() === choice.id" (change)="choose(question.id, choice.id)" />
+                  <span>{{ choice.label }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+          <div class="nav">
+            <button type="button" class="btn" (click)="previous()" [disabled]="index() === 0"><app-icon name="chevronLeft" [size]="16" /> Précédente</button>
+            @if (isLast()) {
+              <button type="button" class="btn btn-primary" (click)="submit()" [disabled]="submitting()">
+                {{ submitting() ? 'Correction…' : answeredCount() < questions().length ? 'Valider (' + (questions().length - answeredCount()) + ' sans réponse)' : 'Valider mes réponses' }}
+              </button>
+            } @else {
+              <button type="button" class="btn btn-primary" (click)="next()">Suivante <app-icon name="chevronRight" [size]="16" /></button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

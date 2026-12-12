@@ -1,0 +1,64 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Quiz</h1>
+      <p>Testez vos connaissances : complexités, stabilité, prochaine étape d'un algorithme. Un quiz réussi fait progresser l'algorithme.</p>
+    </div>
+    <div class="row">
+      @if (auth.isAuthenticated()) {
+        <a class="btn" routerLink="/quiz/attempts"><app-icon name="history" [size]="16" /> Mes tentatives</a>
+      }
+      <div class="field filter">
+        <label for="quiz-algorithm">Algorithme</label>
+        <select id="quiz-algorithm" class="select" [ngModel]="filter()" (ngModelChange)="setFilter($event)">
+          <option value="">Tous</option>
+          @for (code of codes; track code) {
+            <option [value]="code">{{ labels[code] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </header>
+
+  @if (!auth.isAuthenticated()) {
+    <p class="notice"><app-icon name="info" [size]="16" /> Vous pouvez parcourir les quiz librement ; <a routerLink="/login" [queryParams]="{ returnUrl: '/quiz' }">connectez-vous</a> pour répondre et enregistrer votre score.</p>
+  }
+
+  @if (list.isLoading() && !list.hasValue()) {
+    <div class="grid-cards">
+      @for (s of skeletons; track $index) {
+        <div class="card"><app-skeleton [lines]="3" /></div>
+      }
+    </div>
+  } @else if (list.error()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Impossible de charger les quiz" [message]="errorMessage()">
+        <button type="button" class="btn" (click)="list.reload()">Réessayer</button>
+      </app-empty-state>
+    </div>
+  } @else if (list.value(); as result) {
+    @if (result.content.length === 0) {
+      <div class="card">
+        <app-empty-state icon="book" title="Aucun quiz pour le moment" [message]="filter() ? 'Aucun quiz pour cet algorithme.' : 'Les quiz arrivent bientôt.'" />
+      </div>
+    } @else {
+      <div class="grid-cards">
+        @for (quiz of result.content; track quiz.id) {
+          <article class="card quiz-card">
+            <span class="badge">{{ labels[quiz.algorithmCode] }}</span>
+            <h2>{{ quiz.title }}</h2>
+            @if (quiz.description) {
+              <p class="muted">{{ quiz.description }}</p>
+            }
+            <div class="quiz-foot">
+              <span class="muted"><app-icon name="book" [size]="14" /> {{ quiz.questionCount }} question{{ quiz.questionCount > 1 ? 's' : '' }}</span>
+              <a class="btn btn-primary btn-sm" [routerLink]="['/quiz', quiz.id]" [attr.aria-label]="'Commencer le quiz ' + quiz.title">
+                <app-icon name="play" [size]="14" [filled]="true" /> Commencer
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

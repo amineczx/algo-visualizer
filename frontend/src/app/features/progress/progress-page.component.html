@@ -1,0 +1,95 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Ma progression</h1>
+      <p>Un algorithme est maîtrisé quand vous avez terminé assez d'animations et réussi son quiz.</p>
+    </div>
+  </header>
+
+  @if (progress.isLoading()) {
+    <div class="summary card"><app-skeleton [lines]="3" /></div>
+    <div class="grid-cards">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="card"><app-skeleton [lines]="4" /></div>
+      }
+    </div>
+  } @else if (progress.error()) {
+    <div class="card">
+      <app-empty-state icon="alert" tone="error" title="Impossible de charger votre progression" [message]="errorMessage()">
+        <button type="button" class="btn" (click)="progress.reload()">Réessayer</button>
+      </app-empty-state>
+    </div>
+  } @else if (current(); as p) {
+    <div class="summary card">
+      <div class="overall">
+        <div class="ring" [style.--p]="p.overallPercentage" role="img" [attr.aria-label]="'Progression globale : ' + p.overallPercentage + ' %'">
+          <strong>{{ p.overallPercentage }}%</strong>
+        </div>
+        <div>
+          <h2>{{ p.completedCount }} / {{ p.totalAlgorithms }} algorithmes maîtrisés</h2>
+          <p class="muted">{{ earnedCount() }} badge{{ earnedCount() > 1 ? 's' : '' }} sur {{ badges().length }}</p>
+        </div>
+      </div>
+      @if (suggestion(); as s) {
+        <div class="next">
+          <p class="eyebrow"><app-icon name="target" [size]="14" /> Prochaine étape suggérée</p>
+          <h3>{{ labels[s.algorithm.algorithmCode] }}</h3>
+          <p class="muted">Il vous reste à {{ s.todo.join(' et ') }}.</p>
+          <div class="row">
+            @if (s.algorithm.runsCount < s.algorithm.requiredRuns) {
+              <a class="btn btn-primary btn-sm" [routerLink]="practiceLink(s.algorithm.algorithmCode)"><app-icon name="play" [size]="14" /> S'entraîner</a>
+            }
+            <a class="btn btn-sm" routerLink="/quiz" [queryParams]="{ algorithm: s.algorithm.algorithmCode }"><app-icon name="book" [size]="14" /> Voir le quiz</a>
+          </div>
+        </div>
+      } @else {
+        <div class="next">
+          <p class="eyebrow"><app-icon name="award" [size]="14" /> Bravo</p>
+          <h3>Tous les algorithmes sont maîtrisés !</h3>
+          <a class="btn btn-sm" routerLink="/leaderboard">Voir le classement</a>
+        </div>
+      }
+    </div>
+
+    <h2 class="section-title">Par algorithme</h2>
+    <ul class="grid-cards algos">
+      @for (a of p.algorithms; track a.algorithmCode) {
+        <li class="card algo" [class.done]="a.completed">
+          <div class="algo-head">
+            <h3>{{ labels[a.algorithmCode] }}</h3>
+            @if (a.completed) {
+              <span class="badge badge-success"><app-icon name="check" [size]="12" /> Maîtrisé</span>
+            }
+          </div>
+          <div class="bar" role="progressbar" [attr.aria-label]="'Progression ' + labels[a.algorithmCode]" [attr.aria-valuenow]="a.completionPercentage" aria-valuemin="0" aria-valuemax="100">
+            <span [style.width.%]="a.completionPercentage"></span>
+          </div>
+          <dl>
+            <div>
+              <dt>Animations</dt>
+              <dd>{{ a.runsCount }} / {{ a.requiredRuns }} <app-icon [name]="a.runsCount >= a.requiredRuns ? 'check' : 'clock'" [size]="14" /></dd>
+            </div>
+            <div>
+              <dt>Meilleur quiz</dt>
+              <dd>{{ a.bestQuizScore === undefined ? '—' : a.bestQuizScore + ' %' }} <span class="muted">(seuil {{ a.passingScore }} %)</span></dd>
+            </div>
+          </dl>
+          <p class="muted small">{{ a.lastActivityAt ? 'Dernière activité : ' + (a.lastActivityAt | date: 'd MMM y') : 'Pas encore commencé' }}</p>
+        </li>
+      }
+    </ul>
+
+    <h2 class="section-title">Badges</h2>
+    <ul class="badges">
+      @for (b of badges(); track b.id) {
+        <li class="card badge-card" [class.earned]="b.earned">
+          <span class="medal" aria-hidden="true"><app-icon [name]="b.earned ? b.icon : 'lock'" [size]="22" /></span>
+          <div>
+            <h3>{{ b.title }} <span class="visually-hidden">{{ b.earned ? '(obtenu)' : '(à débloquer)' }}</span></h3>
+            <p class="muted">{{ b.description }}</p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

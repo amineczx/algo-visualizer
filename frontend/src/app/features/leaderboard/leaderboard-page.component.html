@@ -1,0 +1,73 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Classement</h1>
+      <p>Somme des meilleurs scores de quiz de chaque joueur sur la période (top 20).</p>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Période du classement">
+    @for (tab of tabs; track tab.period; let i = $index) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'tab-' + tab.period"
+        [attr.aria-selected]="period() === tab.period"
+        aria-controls="leaderboard-panel"
+        [attr.tabindex]="period() === tab.period ? 0 : -1"
+        [class.active]="period() === tab.period"
+        (click)="period.set(tab.period)"
+        (keydown)="onTabKey($event, i)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <div id="leaderboard-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + period()">
+    @if (board.isLoading()) {
+      <div class="card"><app-skeleton [lines]="8" height="28px" /></div>
+    } @else if (board.error()) {
+      <div class="card">
+        <app-empty-state icon="alert" tone="error" title="Impossible de charger le classement" [message]="errorMessage()">
+          <button type="button" class="btn" (click)="board.reload()">Réessayer</button>
+        </app-empty-state>
+      </div>
+    } @else if (current(); as b) {
+      @if (b.since) {
+        <p class="muted since">Depuis le {{ b.since | date: 'd MMMM y' }}</p>
+      }
+      @if (b.entries.length === 0) {
+        <div class="card">
+          <app-empty-state icon="trophy" title="Personne pour l'instant" message="Réussissez un quiz pour entrer dans le classement de cette période.">
+            <a class="btn btn-primary" routerLink="/quiz">Jouer un quiz</a>
+          </app-empty-state>
+        </div>
+      } @else {
+        <ol class="podium card">
+          @for (e of b.entries; track e.username) {
+            <li class="entry" [class.me]="e.username === me()" [class.top]="e.rank <= 3" [attr.aria-current]="e.username === me() ? 'true' : null">
+              <span class="rank" [class]="'rank r' + e.rank">
+                @if (e.rank <= 3) {
+                  <app-icon name="trophy" [size]="16" />
+                }
+                <span>{{ e.rank }}</span>
+              </span>
+              <span class="name">
+                {{ e.username }}
+                @if (e.username === me()) {
+                  <span class="badge">Vous</span>
+                }
+              </span>
+              <span class="played muted">{{ e.quizzesPlayed }} quiz</span>
+              <strong class="score">{{ e.totalScore }} pts</strong>
+            </li>
+          }
+        </ol>
+        @if (auth.isAuthenticated() && !myEntry()) {
+          <p class="muted hint">Vous n'êtes pas encore dans ce classement : <a routerLink="/quiz">réussissez un quiz</a> pour y entrer.</p>
+        }
+      }
+    }
+  </div>
+</section>

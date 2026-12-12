@@ -1,0 +1,75 @@
+<section class="page narrow">
+  <header class="page-header">
+    <div>
+      <h1>Mon profil</h1>
+      @if (auth.user(); as user) {
+        <p>{{ user.email }} · membre depuis le {{ user.createdAt | date: 'd MMMM y' }}</p>
+      }
+    </div>
+  </header>
+
+  <section class="card block" aria-labelledby="username-title">
+    <h2 id="username-title" class="card-title">Nom d'utilisateur</h2>
+    <form [formGroup]="usernameForm" (ngSubmit)="saveUsername()" novalidate>
+      <div class="field">
+        <label for="profile-username">Nom affiché dans le classement</label>
+        <input id="profile-username" class="input" formControlName="username" autocomplete="username"
+               aria-describedby="profile-username-error" [attr.aria-invalid]="!!error(usernameForm.controls.username, usernameSubmitted())" />
+        @if (error(usernameForm.controls.username, usernameSubmitted()); as message) {
+          <p class="error" id="profile-username-error">{{ message }}</p>
+        }
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="savingUsername() || usernameForm.getRawValue().username.trim() === auth.user()?.username">
+        {{ savingUsername() ? 'Enregistrement…' : 'Enregistrer' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card block" aria-labelledby="password-title">
+    <h2 id="password-title" class="card-title">Mot de passe</h2>
+    <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+      <div class="field">
+        <label for="current-password">Mot de passe actuel</label>
+        <input id="current-password" class="input" type="password" formControlName="currentPassword" autocomplete="current-password"
+               aria-describedby="current-password-error" [attr.aria-invalid]="!!error(passwordForm.controls.currentPassword, passwordSubmitted())" />
+        @if (error(passwordForm.controls.currentPassword, passwordSubmitted()); as message) {
+          <p class="error" id="current-password-error">{{ message }}</p>
+        }
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="new-password">Nouveau mot de passe</label>
+          <input id="new-password" class="input" type="password" formControlName="newPassword" autocomplete="new-password"
+                 aria-describedby="new-password-hint new-password-error" [attr.aria-invalid]="!!error(passwordForm.controls.newPassword, passwordSubmitted())" />
+          <p class="hint" id="new-password-hint">Au moins 8 caractères, dont un chiffre.</p>
+          @if (error(passwordForm.controls.newPassword, passwordSubmitted()); as message) {
+            <p class="error" id="new-password-error">{{ message }}</p>
+          }
+        </div>
+        <div class="field">
+          <label for="confirm-password">Confirmation</label>
+          <input id="confirm-password" class="input" type="password" formControlName="confirmPassword" autocomplete="new-password"
+                 aria-describedby="confirm-password-error" [attr.aria-invalid]="!!error(passwordForm.controls.confirmPassword, passwordSubmitted())" />
+          @if (error(passwordForm.controls.confirmPassword, passwordSubmitted()); as message) {
+            <p class="error" id="confirm-password-error">{{ message }}</p>
+          }
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="savingPassword()">
+        {{ savingPassword() ? 'Modification…' : 'Changer le mot de passe' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="card block danger" aria-labelledby="delete-title">
+    <h2 id="delete-title" class="card-title"><app-icon name="alert" [size]="18" /> Supprimer mon compte</h2>
+    <p class="muted">Toutes vos données (scénarios, historique, quiz, progression) seront définitivement effacées.</p>
+    <div class="field">
+      <label for="delete-confirm">Pour confirmer, saisissez votre nom d'utilisateur <strong>{{ auth.user()?.username }}</strong></label>
+      <input id="delete-confirm" class="input" autocomplete="off" [value]="deleteConfirmation()" (input)="onDeleteInput($event)" />
+    </div>
+    <button type="button" class="btn btn-danger" [disabled]="!canDelete() || deleting()" (click)="deleteAccount()">
+      <app-icon name="trash" [size]="16" /> {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
+    </button>
+  </section>
+</section>
