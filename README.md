@@ -3,173 +3,203 @@
 [![Backend CI](../../actions/workflows/backend.yml/badge.svg)](../../actions/workflows/backend.yml)
 [![Frontend CI](../../actions/workflows/frontend.yml/badge.svg)](../../actions/workflows/frontend.yml)
 
-An educational algorithm simulator: watch sorting algorithms and Dijkstra's shortest path run step by
-step, compare their cost on your own inputs, test yourself with quizzes and track your progress.
+Un simulateur éducatif d'algorithmes : on regarde les tris et l'algorithme de Dijkstra s'exécuter pas
+à pas, on compare leur coût sur ses propres données, on se teste avec des quiz et on suit sa
+progression.
 
-The repository contains a **REST API** (Spring Boot 3, PostgreSQL) in `backend/` and an **Angular
-single-page application** in `frontend/`.
+Le dépôt contient une **API REST** (Spring Boot 3, PostgreSQL) dans `backend/` et une **application
+Angular** (SPA) dans `frontend/`.
 
-## Screenshots
+## Fonctionnalités
 
-| Sorting visualizer | Dijkstra on a maze |
+- **Visualiseur de tris** : tri à bulles, sélection, insertion, fusion et rapide, avec lecture, pause,
+  pas à pas avant et arrière, réglage de la vitesse et de la taille, raccourcis clavier.
+- **Mode Comparer** : deux algorithmes côte à côte sur le même tableau.
+- **Dijkstra sur grille** : murs dessinés à la souris ou au clavier, départ et arrivée déplaçables,
+  labyrinthes et murs aléatoires, cases pondérées dans les scénarios.
+- **Scénarios** : sauvegarde de ses propres données (tableaux de 5 à 200 valeurs, grilles jusqu'à
+  50 × 50), privées ou partagées dans la galerie publique, avec un lien partageable.
+- **Historique et statistiques** : chaque exécution est enregistrée (comparaisons, échanges, cases
+  visitées, durée) et agrégée par taille d'entrée.
+- **Quiz** : complexité, stabilité et « quelle est l'étape suivante ? », corrigés côté serveur avec une
+  explication par question.
+- **Progression et badges** : un algorithme est maîtrisé après 3 exécutions et un quiz réussi à 80 %.
+- **Classement** : top 20 de la semaine, du mois ou de toujours, sans exposer les e-mails.
+- **Administration** : gestion des quiz, des questions et des comptes (rôle `ADMIN`).
+- **Interface** : thème clair ou sombre, affichage adapté au mobile, navigation au clavier.
+
+L'interface est en français. Les descriptions des algorithmes et les quiz, fournis par l'API, sont en
+anglais.
+
+## Captures d'écran
+
+| Visualiseur de tris | Mode Comparer |
 |---|---|
-| ![Sorting visualizer, part-way through a bubble sort](docs/screenshots/sorting.png) | ![Shortest path found through a maze](docs/screenshots/dijkstra.png) |
+| ![Tri à bulles en cours](docs/screenshots/sorting.png) | ![Tri à bulles et tri rapide côte à côte](docs/screenshots/compare.png) |
 
-| Progress and badges | Statistics |
+| Dijkstra dans un labyrinthe | Galerie publique |
 |---|---|
-| ![Progress dashboard of the demo account](docs/screenshots/progress.png) | ![Average comparisons by array size for each sort](docs/screenshots/stats.png) |
+| ![Plus court chemin trouvé dans un labyrinthe](docs/screenshots/dijkstra.png) | ![Scénarios publics](docs/screenshots/gallery.png) |
 
-## Features
-
-- **Algorithm catalogue**: Bubble, Selection, Insertion, Merge and Quick Sort, plus Dijkstra on a grid,
-  with their time and space complexities and stability.
-- **Scenarios**: save your own inputs (arrays of 5-200 values, grids up to 50x50 with walls and
-  weighted cells), keep them private or share them publicly.
-- **Runs and statistics**: each execution's metrics (comparisons, swaps, visited nodes, duration) are
-  recorded, even for visitors, and aggregated by input size in SQL.
-- **Quizzes**: complexity, stability and "what is the next step?" questions, corrected server-side with
-  an explanation for each answer.
-- **Progress**: an algorithm is completed after 3 runs and a quiz passed with at least 80 %.
-- **Leaderboard**: weekly, monthly and all-time top 20, without exposing emails.
-- **Administration**: quiz authoring and account management for the `ADMIN` role.
-
-## Tech stack
-
-| Concern | Choice |
+| Statistiques | Catalogue des quiz |
 |---|---|
-| Language / framework | Java 21, Spring Boot 3.5 (Web, Data JPA, Security, Validation, Actuator) |
-| Database | PostgreSQL 16, schema versioned with Flyway |
-| Authentication | JWT access token (15 min) + rotating refresh token stored hashed in the database |
-| Mapping | MapStruct (DTOs), Lombok on entities only |
-| API documentation | springdoc-openapi (Swagger UI) |
-| Tests | JUnit 5, Mockito, Testcontainers (real PostgreSQL), MockMvc |
-| Delivery | Multi-stage Dockerfile, docker-compose, GitHub Actions |
+| ![Comparaisons moyennes par taille de tableau](docs/screenshots/stats.png) | ![Liste des quiz](docs/screenshots/quiz.png) |
+
+| Correction d'un quiz | Progression |
+|---|---|
+| ![Score et correction détaillée](docs/screenshots/quiz-result.png) | ![Progression par algorithme](docs/screenshots/progress.png) |
+
+| Classement | Connexion |
+|---|---|
+| ![Classement de la semaine](docs/screenshots/leaderboard.png) | ![Page de connexion](docs/screenshots/login.png) |
+
+| Profil |  |
+|---|---|
+| ![Page de profil](docs/screenshots/profile.png) | |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    client["Angular SPA<br/>(nginx)"] -- "JSON + Bearer JWT" --> api
-    subgraph api["Spring Boot API"]
+    nav["Navigateur<br/>SPA Angular"] --> nginx["nginx<br/>fichiers statiques + proxy /api"]
+    nginx -- "JSON + JWT" --> api
+    subgraph api["API Spring Boot"]
         direction TB
-        sec["Security filters<br/>CORS · rate limit · JWT"] --> ctrl["Controllers"] --> svc["Services<br/>(transactions)"] --> repo["Repositories<br/>JPA · JdbcClient"]
+        sec["Filtres de sécurité<br/>CORS · limite de débit · JWT"] --> ctrl["Contrôleurs"] --> svc["Services<br/>(transactions)"] --> repo["Accès aux données<br/>JPA · JdbcClient"]
     end
     repo --> db[("PostgreSQL 16<br/>Flyway")]
 ```
 
-The code is organised by feature (`auth`, `user`, `algorithm`, `scenario`, `run`, `quiz`, `progress`,
-`leaderboard`, `admin`, `common`). See [docs/architecture.md](docs/architecture.md) for the layers and
-the entity-relationship diagram, and [docs/flows.md](docs/flows.md) for the sequence diagrams of
-register, login, token refresh, run → progress and quiz → progress.
+| Dossier | Contenu |
+|---|---|
+| `backend/` | API, organisée par fonctionnalité (`auth`, `user`, `algorithm`, `scenario`, `run`, `quiz`, `progress`, `leaderboard`, `admin`, `common`) |
+| `frontend/src/app/algorithms/` | moteur des algorithmes en TypeScript pur, sans dépendance à Angular |
+| `frontend/src/app/core/` | authentification, appels à l'API, mise en page |
+| `frontend/src/app/features/` | pages, chargées à la demande |
+| `frontend/src/app/shared/` | composants réutilisables |
+| `frontend/e2e/` | tests de bout en bout |
+| `docs/` | [architecture détaillée](docs/architecture.md), [diagrammes de séquence](docs/flows.md), [requêtes d'exemple](docs/api.http), captures |
 
-## Getting started
+## Technologies
 
-Requirements: Docker (with Docker Compose v2).
+| Domaine | Choix |
+|---|---|
+| Back-end | Java 21, Spring Boot 3.5 (Web, Data JPA, Security, Validation, Actuator), MapStruct, Lombok |
+| Base de données | PostgreSQL 16, schéma versionné avec Flyway |
+| Authentification | jeton d'accès JWT (15 min) et jeton de rafraîchissement à rotation, stocké haché |
+| Front-end | Angular 22 (composants autonomes, signals, sans zone.js), SCSS, graphiques SVG |
+| Documentation d'API | springdoc-openapi (Swagger UI) |
+| Tests | JUnit 5, Mockito, Testcontainers, Vitest, Playwright |
+| Livraison | images Docker multi-étapes, Docker Compose, GitHub Actions |
+
+## Lancement avec Docker
+
+Prérequis : Docker avec Docker Compose v2.
 
 ```bash
-cp .env.example .env          # then set your own secrets (JWT_SECRET, passwords)
-docker compose up -d --build  # PostgreSQL + API + web app, migrations and demo data applied at startup
+cp .env.example .env          # puis remplacer les secrets (JWT_SECRET, mots de passe)
+docker compose up -d --build  # base, API et application web ; migrations et données de démo au démarrage
 ```
 
-Then open **the application: <http://localhost:4200>** (nginx serves the SPA and proxies `/api` to the API).
+- Application : <http://localhost:4200>
+- Swagger UI : <http://localhost:8080/swagger-ui.html> (bouton *Authorize*, avec l'`accessToken` renvoyé
+  par `POST /api/auth/login`)
 
-Then open **Swagger UI: <http://localhost:8080/swagger-ui.html>**. Click *Authorize* and paste the
-`accessToken` returned by `POST /api/auth/login`.
+Arrêt : `docker compose down` (les données sont conservées).
 
-### Demo accounts
+### Comptes
 
-| Role | Email | Password |
+| Rôle | E-mail | Mot de passe |
 |---|---|---|
-| User (with some progress) | `demo@algovisualizer.dev` | `demo1234` |
-| Administrator | value of `ADMIN_EMAIL` in `.env` | value of `ADMIN_PASSWORD` in `.env` |
+| Utilisateur de démonstration | `demo@algovisualizer.dev` | `demo1234` |
+| Administrateur | `ADMIN_EMAIL` du fichier `.env` | `ADMIN_PASSWORD` du fichier `.env` |
 
-The demo user, 18 quizzes (3 per algorithm), public scenarios and sample runs are loaded by the
-`dev` profile only. The administrator is created at startup if `ADMIN_EMAIL` is set and unknown.
+Le compte de démonstration, 18 quiz, des scénarios publics et des exécutions d'exemple ne sont chargés
+qu'avec le profil `dev`, celui de Docker Compose. L'administrateur est créé au démarrage s'il n'existe
+pas encore.
 
-### Running the API from the sources
+> Cette configuration est faite pour le développement local. Avant tout déploiement, changez tous les
+> secrets et n'utilisez pas le profil `dev`.
 
-```bash
-docker compose up -d postgres   # database only
-cd backend
-./mvnw spring-boot:run          # dev profile, reads ../.env
-```
+## Lancement en local (sans conteneur applicatif)
 
-Optional pgAdmin: `docker compose --profile tools up -d`, then <http://localhost:5050>.
-
-### Tests
+Prérequis : Java 21, Node.js 24, Docker (pour la base).
 
 ```bash
+docker compose up -d postgres      # base de données seule
+
 cd backend
-./mvnw test     # unit + integration tests; Testcontainers needs a running Docker daemon
+./mvnw spring-boot:run             # API sur http://localhost:8080, lit ../.env
+
+cd ../frontend                     # dans un second terminal
+npm ci
+npm start                          # http://localhost:4200, /api redirigé vers le port 8080
 ```
 
-### Trying the API
+pgAdmin (facultatif) : `docker compose --profile tools up -d`, puis <http://localhost:5050>.
 
-[docs/api.http](docs/api.http) contains every endpoint, ready to run with the VS Code
-[REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) extension.
+## Tests
 
-## API overview
+```bash
+cd backend
+./mvnw test                        # tests unitaires et d'intégration (Docker requis)
 
-| Area | Endpoints | Access |
+cd ../frontend
+npm run lint
+npm run test:ci                    # tests unitaires
+npx playwright install chromium    # une seule fois
+npm run e2e                        # tests de bout en bout, API démarrée
+```
+
+Les tests de bout en bout créent plusieurs comptes à la suite : démarrez l'API avec une limite de
+connexion relevée (`LOGIN_MAX_ATTEMPTS=1000` avec Docker Compose,
+`APP_RATE_LIMIT_LOGIN_MAX_ATTEMPTS=1000` avec Maven). Pour les jouer contre la stack Docker :
+`E2E_BASE_URL=http://localhost:4200 npm run e2e`.
+
+GitHub Actions vérifie à chaque push les tests du back-end, le lint, les tests et le build du front-end,
+ainsi que la construction des deux images Docker.
+
+## Aperçu de l'API
+
+| Domaine | Points d'accès | Accès |
 |---|---|---|
-| Auth | `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `GET /api/auth/me` | public / user |
-| Profile | `PATCH /api/users/me`, `PUT /api/users/me/password`, `DELETE /api/users/me` | user |
+| Authentification | `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `GET /api/auth/me` | public / utilisateur |
+| Profil | `PATCH /api/users/me`, `PUT /api/users/me/password`, `DELETE /api/users/me` | utilisateur |
 | Catalogue | `GET /api/algorithms`, `GET /api/algorithms/{code}` | public |
-| Scenarios | `GET /api/scenarios/public`, CRUD on `/api/scenarios` | public / owner |
-| Runs | `POST /api/runs`, `GET /api/runs/me`, `GET /api/stats/algorithms` | public / user |
-| Quizzes | `GET /api/quizzes`, `GET /api/quizzes/{id}`, `POST /api/quizzes/{id}/attempts`, `GET /api/quizzes/attempts/me` | public / user |
-| Progress | `GET /api/progress/me` | user |
-| Leaderboard | `GET /api/leaderboard?period=WEEK\|MONTH\|ALL` | public |
-| Admin | `/api/admin/quizzes`, `/api/admin/questions`, `/api/admin/choices`, `/api/admin/users` | admin |
+| Scénarios | `GET /api/scenarios/public`, CRUD sur `/api/scenarios` | public / propriétaire |
+| Exécutions | `POST /api/runs`, `GET /api/runs/me`, `GET /api/stats/algorithms` | public / utilisateur |
+| Quiz | `GET /api/quizzes`, `GET /api/quizzes/{id}`, `POST /api/quizzes/{id}/attempts`, `GET /api/quizzes/attempts/me` | public / utilisateur |
+| Progression | `GET /api/progress/me` | utilisateur |
+| Classement | `GET /api/leaderboard?period=WEEK\|MONTH\|ALL` | public |
+| Administration | `/api/admin/quizzes`, `/api/admin/questions`, `/api/admin/choices`, `/api/admin/users` | administrateur |
 
-Conventions:
-
-- Lists are paginated (`page`, `size` up to 50, `sort` limited to an allow-list per endpoint).
-- Errors follow [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807) (`application/problem+json`), with
-  an `errors` array of `{field, message}` for validation failures.
-- `POST /api/auth/login` is limited to 5 attempts per minute per IP (`429` + `Retry-After`).
+Les listes sont paginées (`page`, `size` jusqu'à 50, `sort` limité à une liste autorisée). Les erreurs
+suivent la [RFC 7807](https://www.rfc-editor.org/rfc/rfc7807), avec un tableau `errors` de
+`{field, message}` pour les erreurs de validation.
 
 ## Configuration
 
-All secrets come from environment variables (see [.env.example](.env.example)); `.env` is ignored by Git.
+Les secrets viennent de variables d'environnement (voir [.env.example](.env.example)) ; `.env` n'est
+pas versionné.
 
-| Variable | Purpose | Default |
+| Variable | Rôle | Défaut |
 |---|---|---|
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | database credentials | required |
-| `POSTGRES_PORT` | host port of PostgreSQL | `5433` |
-| `JWT_SECRET` | HS256 signing key, at least 32 characters | required |
-| `CORS_ALLOWED_ORIGINS` | comma-separated allowed origins | `http://localhost:4200` |
-| `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | administrator created at startup | none (skipped) |
-| `BACKEND_PORT` | host port of the API container | `8080` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | accès à la base | obligatoires |
+| `POSTGRES_PORT`, `BACKEND_PORT`, `FRONTEND_PORT` | ports sur la machine hôte | `5433`, `8080`, `4200` |
+| `JWT_SECRET` | clé de signature HS256, 32 caractères minimum | obligatoire |
+| `CORS_ALLOWED_ORIGINS` | origines autorisées, séparées par des virgules | `http://localhost:4200` |
+| `ADMIN_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` | administrateur créé au démarrage | aucun |
+| `LOGIN_MAX_ATTEMPTS` | essais de connexion par minute et par IP (Docker Compose) | `5` |
 
-Spring profiles: `dev` (default, docker-compose database + demo data) and `test` (Testcontainers).
+## Sécurité
 
-## Security notes
-
-- Passwords hashed with BCrypt; an unknown email still triggers a BCrypt check, so response times do not reveal which emails are registered.
-- Refresh tokens are random 256-bit values stored as SHA-256 hashes; each refresh rotates the token and
-  replaying a used token revokes every session of the account.
-- Changing the password or disabling an account revokes its refresh tokens.
-- Sorting is restricted to an allow-list, so `sort=passwordHash` cannot be used to infer data.
-- Actuator exposes only `health` and `info`; error responses never include stack traces.
-
-## Frontend
-
-| Concern | Choice |
-|---|---|
-| Framework | Angular 22: standalone components, signals, `@if`/`@for`, lazy routes, zoneless, OnPush |
-| Algorithms | Pure TypeScript engine (`src/app/algorithms`): generators yielding steps, metrics computed by the engine, O(1) step back |
-| Styling | SCSS + CSS variables, light/dark theme remembered, responsive, `prefers-reduced-motion` respected |
-| Charts | Plain SVG grouped bar chart with tooltip and table view |
-| Auth | Access token in memory, refresh token in `sessionStorage`, single shared refresh on 401, guards |
-| Tests | Vitest unit tests (`npm run test:ci`), Playwright end-to-end (`npm run e2e`) |
-
-Run it from the sources (API on 8080 required):
-
-```bash
-cd frontend
-npm ci
-npm start            # http://localhost:4200, /api proxied to http://localhost:8080
-npm run test:ci      # unit tests
-npm run e2e          # end-to-end; start the API with LOGIN_MAX_ATTEMPTS / APP_RATE_LIMIT_LOGIN_MAX_ATTEMPTS raised (e.g. 1000)
-```
+- Mots de passe hachés avec BCrypt ; un e-mail inconnu déclenche aussi une vérification, pour que le
+  temps de réponse ne révèle pas les comptes existants.
+- Jetons de rafraîchissement aléatoires, stockés hachés (SHA-256), remplacés à chaque usage ; la
+  réutilisation d'un ancien jeton ferme toutes les sessions du compte.
+- Changer de mot de passe ou désactiver un compte révoque ses sessions.
+- Côté navigateur, le jeton d'accès reste en mémoire et le jeton de rafraîchissement dans
+  `sessionStorage`. Une faille XSS pourrait le lire : un cookie `HttpOnly`, `Secure`, `SameSite` serait
+  l'alternative, au prix d'une protection CSRF côté API.
+- Connexion limitée à 5 essais par minute et par IP (`429` avec `Retry-After`).
+- Actuator n'expose que `health` et `info` ; les erreurs ne renvoient jamais de trace d'exécution.
