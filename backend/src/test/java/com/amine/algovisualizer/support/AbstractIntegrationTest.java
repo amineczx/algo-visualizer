@@ -1,10 +1,16 @@
 package com.amine.algovisualizer.support;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.amine.algovisualizer.auth.dto.AuthResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -54,5 +60,49 @@ public abstract class AbstractIntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         jdbcTemplate.execute("TRUNCATE users, quizzes RESTART IDENTITY CASCADE");
+    }
+
+    // ------------------------------------------------------------------ helpers shared by the tests
+
+    protected static final String DEFAULT_PASSWORD = "password1";
+
+    protected String json(Object body) throws Exception {
+        return objectMapper.writeValueAsString(body);
+    }
+
+    protected void register(String email, String username, String password) throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("email", email, "username", username, "password", password))))
+                .andExpect(status().isCreated());
+    }
+
+    protected AuthResponse login(String email, String password) throws Exception {
+        String body = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("email", email, "password", password))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readValue(body, AuthResponse.class);
+    }
+
+    /** Registers {@code <username>@example.com} and returns a fresh token pair. */
+    protected AuthResponse registerAndLogin(String username) throws Exception {
+        String email = username.toLowerCase() + "@example.com";
+        register(email, username, DEFAULT_PASSWORD);
+        return login(email, DEFAULT_PASSWORD);
+    }
+
+    /** Registers a user and returns the "Authorization" header value. */
+    protected String bearerFor(String username) throws Exception {
+        return bearer(registerAndLogin(username).accessToken());
+    }
+
+    protected static String bearer(String accessToken) {
+        return "Bearer " + accessToken;
+    }
+
+    protected void makeAdmin(String username) {
+        jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE username = ?", username);
     }
 }

@@ -8,3 +8,10 @@ logging:
     root: WARN
     com.amine.algovisualizer: INFO
     org.testcontainers: INFO
+
+app:
+  # test-only key, never used outside the test suite
+  jwt:
+    secret: test-signing-key-for-integration-tests-only-0123456789
+  scheduling:
+    enabled: false
