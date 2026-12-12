@@ -1,0 +1,272 @@
+.segmented {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+
+    &.active {
+      color: var(--text);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lanes {
+  display: grid;
+  gap: 16px;
+}
+
+.compare .lanes {
+  grid-template-columns: 1fr 1fr;
+  --bars-height: 260px;
+}
+
+.lane {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.algo-select {
+  width: auto;
+  min-width: 190px;
+  font-weight: 600;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+
+  div {
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+
+  dt {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* the metrics follow the width of their lane (half the page in comparison mode), not the viewport */
+@container (max-width: 520px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--primary);
+  }
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  color: var(--success);
+  background: var(--success-soft);
+  border-radius: var(--radius-lg);
+  font-weight: 500;
+
+  span {
+    flex: 1;
+    color: var(--text);
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 14px 16px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.play {
+  min-width: 120px;
+}
+
+.sliders {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+  min-width: 240px;
+  max-width: 460px;
+}
+
+.slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  span {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  output {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .keys {
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  kbd {
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 0.75rem;
+  }
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+
+  &.compare { background: var(--viz-compare); }
+  &.swap { background: var(--viz-swap); }
+  &.overwrite { background: var(--viz-overwrite); }
+  &.pivot { background: var(--viz-pivot); }
+  &.sorted { background: var(--viz-sorted); }
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: sticky;
+  top: calc(var(--header-height) + 16px);
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .aside {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .compare .lanes {
+    grid-template-columns: 1fr;
+    --bars-height: 200px;
+  }
+
+  .lanes {
+    --bars-height: 240px;
+  }
+
+  .legend .keys {
+    display: none;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+
+  .sliders {
+    min-width: 100%;
+  }
+}

@@ -1,0 +1,155 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Visualiseur de tris</h1>
+      <p>Regardez chaque comparaison et chaque échange, puis comparez les algorithmes sur le même tableau.</p>
+    </div>
+    <div class="segmented" role="group" aria-label="Mode d'affichage">
+      <button type="button" [class.active]="mode() === 'single'" [attr.aria-pressed]="mode() === 'single'" (click)="setMode('single')">
+        <app-icon name="bars" [size]="16" /> Un algorithme
+      </button>
+      <button type="button" [class.active]="mode() === 'compare'" [attr.aria-pressed]="mode() === 'compare'" (click)="setMode('compare')">
+        <app-icon name="columns" [size]="16" /> Comparer
+      </button>
+    </div>
+  </header>
+
+  <div class="layout" [class.compare]="mode() === 'compare'">
+    <div class="main">
+      <div class="lanes">
+        @for (lane of lanes(); track $index) {
+          <article class="card lane">
+            <header class="lane-header">
+              <label class="visually-hidden" [for]="'algo-' + $index">Algorithme {{ $index + 1 }}</label>
+              <select
+                class="select algo-select"
+                [id]="'algo-' + $index"
+                [ngModel]="lane.code()"
+                (ngModelChange)="setAlgorithm(lane, $event)"
+              >
+                @for (code of codes; track code) {
+                  <option [value]="code">{{ label(code) }}</option>
+                }
+              </select>
+              @switch (lane.report()) {
+                @case ('saving') {
+                  <span class="badge">Enregistrement…</span>
+                }
+                @case ('saved') {
+                  <span class="badge badge-success"><app-icon name="check" [size]="14" /> Exécution enregistrée</span>
+                }
+                @case ('error') {
+                  <span class="badge badge-danger">Non enregistrée</span>
+                }
+              }
+            </header>
+
+            <dl class="metrics">
+              <div>
+                <dt>Comparaisons</dt>
+                <dd>{{ lane.frame().metrics.comparisons }}</dd>
+              </div>
+              <div>
+                <dt>{{ swapLabel(lane.code()) }}</dt>
+                <dd>{{ lane.frame().metrics.swaps }}</dd>
+              </div>
+              <div>
+                <dt>Temps</dt>
+                <dd>{{ formatSeconds(lane.elapsedMs()) }}</dd>
+              </div>
+              <div>
+                <dt>Étapes</dt>
+                <dd>{{ lane.frame().position }} / {{ lane.frame().length }}</dd>
+              </div>
+            </dl>
+
+            <div
+              class="progress"
+              role="progressbar"
+              [attr.aria-valuenow]="lane.frame().position"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="lane.frame().length"
+              [attr.aria-label]="'Avancement de ' + label(lane.code())"
+            >
+              <span [style.width.%]="lane.frame().length ? (lane.frame().position / lane.frame().length) * 100 : 0"></span>
+            </div>
+
+            <app-sort-bars [frame]="lane.frame()" />
+          </article>
+        }
+      </div>
+
+      @if (allDone()) {
+        <div class="result" role="status">
+          <app-icon name="sparkles" />
+          @if (winner(); as w) {
+            @if (w === 'tie') {
+              <span>Égalité : les deux algorithmes ont terminé en autant d'étapes.</span>
+            } @else {
+              <span><strong>{{ w }}</strong> termine en premier, avec moins d'étapes.</span>
+            }
+          } @else {
+            <span>
+              Trié en <strong>{{ laneA.frame().metrics.comparisons }}</strong> comparaisons et
+              <strong>{{ laneA.frame().metrics.swaps }}</strong> {{ swapLabel(laneA.code()).toLowerCase() }}.
+            </span>
+          }
+          <button type="button" class="btn btn-sm" (click)="newArray()">Nouveau tableau</button>
+        </div>
+      }
+
+      <div class="card controls">
+        <div class="buttons" role="group" aria-label="Lecture">
+          <button type="button" class="btn btn-icon" (click)="reset()" [disabled]="atStart()" title="Réinitialiser (R)" aria-label="Réinitialiser">
+            <app-icon name="reset" />
+          </button>
+          <button type="button" class="btn btn-icon" (click)="stepBack()" [disabled]="atStart()" title="Étape précédente (←)" aria-label="Étape précédente">
+            <app-icon name="stepBack" />
+          </button>
+          <button type="button" class="btn btn-primary play" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Lecture'" title="Lecture / pause (Espace)">
+            <app-icon [name]="playing() ? 'pause' : 'play'" [filled]="!playing()" />
+            {{ playing() ? 'Pause' : allDone() ? 'Rejouer' : 'Lecture' }}
+          </button>
+          <button type="button" class="btn btn-icon" (click)="stepForward()" [disabled]="allDone()" title="Étape suivante (→)" aria-label="Étape suivante">
+            <app-icon name="stepForward" />
+          </button>
+          <button type="button" class="btn" (click)="newArray()" title="Nouveau tableau (N)">
+            <app-icon name="shuffle" /> <span class="hide-sm">Nouveau tableau</span>
+          </button>
+        </div>
+
+        <div class="sliders">
+          <label class="slider">
+            <span>Vitesse <output>{{ speed() }}</output></span>
+            <input type="range" min="1" max="100" [ngModel]="speed()" (ngModelChange)="setSpeed($event)" />
+          </label>
+          <label class="slider">
+            <span>Taille <output>{{ size() }}</output></span>
+            <input type="range" [min]="minSize" [max]="maxSize" [ngModel]="size()" (ngModelChange)="setSize($event)" />
+          </label>
+        </div>
+      </div>
+
+      <ul class="legend" aria-label="Légende">
+        <li><span class="swatch compare"></span> Comparaison</li>
+        <li><span class="swatch swap"></span> Échange</li>
+        <li><span class="swatch overwrite"></span> Écriture (fusion)</li>
+        <li><span class="swatch pivot"></span> Pivot</li>
+        <li><span class="swatch sorted"></span> Trié</li>
+        <li class="keys muted"><kbd>Espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> pas à pas · <kbd>R</kbd> réinitialiser · <kbd>N</kbd> nouveau</li>
+      </ul>
+    </div>
+
+    <aside class="aside">
+      @for (lane of lanes(); track $index) {
+        <app-algorithm-info
+          [algorithm]="catalogue.find(lane.code())"
+          [status]="catalogue.status()"
+          (retry)="catalogue.load()"
+        />
+      }
+    </aside>
+  </div>
+
+  <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+</section>

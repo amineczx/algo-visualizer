@@ -9,7 +9,13 @@ const placeholder = () =>
 
 export const routes: Routes = [
   // public
-  { path: '', pathMatch: 'full', title: 'Visualiseur de tris', loadComponent: placeholder },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Visualiseur de tris',
+    loadComponent: () =>
+      import('./features/visualizer/visualizer-page.component').then((m) => m.VisualizerPageComponent),
+  },
   { path: 'dijkstra', title: 'Dijkstra', loadComponent: placeholder },
   { path: 'gallery', title: 'Galerie publique', loadComponent: placeholder },
   { path: 'scenarios/:id', title: 'Scénario', loadComponent: placeholder },
