@@ -46,6 +46,8 @@ public class SecurityConfig {
                         // authentication: the refresh token itself is the credential for refresh/logout
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
                                 "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        // public catalogue
+                        .requestMatchers(HttpMethod.GET, "/api/algorithms", "/api/algorithms/**").permitAll()
                         .anyRequest().authenticated())
                 // validates "Authorization: Bearer <jwt>" on every request (signature, expiry, issuer)
                 .oauth2ResourceServer(oauth2 -> oauth2
