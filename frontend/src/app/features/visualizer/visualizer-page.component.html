@@ -117,7 +117,7 @@
           <button type="button" class="btn btn-icon" (click)="stepBack()" [disabled]="atStart()" title="Étape précédente (←)" aria-label="Étape précédente">
             <app-icon name="stepBack" />
           </button>
-          <button type="button" class="btn btn-primary play" (click)="togglePlay()" [attr.aria-label]="playing() ? 'Pause' : 'Lecture'" title="Lecture / pause (Espace)">
+          <button type="button" class="btn btn-primary play" (click)="togglePlay()" title="Lecture / pause (Espace)">
             <app-icon [name]="playing() ? 'pause' : 'play'" [filled]="!playing()" />
             {{ playing() ? 'Pause' : allDone() ? 'Rejouer' : 'Lecture' }}
           </button>

@@ -9,7 +9,15 @@ step, compare their cost on your own inputs, test yourself with quizzes and trac
 The repository contains a **REST API** (Spring Boot 3, PostgreSQL) in `backend/` and an **Angular
 single-page application** in `frontend/`.
 
-_Screenshots: coming soon._
+## Screenshots
+
+| Sorting visualizer | Dijkstra on a maze |
+|---|---|
+| ![Sorting visualizer, part-way through a bubble sort](docs/screenshots/sorting.png) | ![Shortest path found through a maze](docs/screenshots/dijkstra.png) |
+
+| Progress and badges | Statistics |
+|---|---|
+| ![Progress dashboard of the demo account](docs/screenshots/progress.png) | ![Average comparisons by array size for each sort](docs/screenshots/stats.png) |
 
 ## Features
 
