@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FieldError, ProblemDetail } from '../models';
+import { translateMessage } from './messages';
 
 /** Normalises any HTTP failure into a ProblemDetail (status 0 = server unreachable). */
 export function toProblem(error: unknown): ProblemDetail {
@@ -25,14 +26,14 @@ export function fallbackMessage(status: number): string {
 
 /** User-facing message: the detail sent by the server when there is one. */
 export function problemMessage(problem: ProblemDetail): string {
-  return problem.detail ?? fallbackMessage(problem.status);
+  return problem.detail ? translateMessage(problem.detail) : fallbackMessage(problem.status);
 }
 
 /** Server validation errors indexed by field name ("answers[0].choiceId" stays as is). */
 export function fieldErrors(problem: ProblemDetail): Record<string, string> {
   const errors: Record<string, string> = {};
   (problem.errors ?? []).forEach((e: FieldError) => {
-    errors[e.field] ??= e.message;
+    errors[e.field] ??= translateMessage(e.message);
   });
   return errors;
 }

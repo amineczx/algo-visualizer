@@ -1,5 +1,5 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import {
   TitleStrategy,
   provideRouter,
@@ -7,6 +7,8 @@ import {
   withInMemoryScrolling,
 } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth/auth.interceptor';
+import { AuthService } from './core/auth/auth.service';
 import { errorInterceptor } from './core/errors/error.interceptor';
 import { PageTitleStrategy } from './core/layout/page-title.strategy';
 
@@ -19,7 +21,11 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([errorInterceptor])),
+    // auth first: a 401 is refreshed and replayed before the error interceptor sees it
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, errorInterceptor])),
+    // the session is restored (refresh token -> new access token -> /auth/me) before the first navigation,
+    // so that guards see the right state on a reload
+    provideAppInitializer(() => inject(AuthService).restoreSession()),
     { provide: TitleStrategy, useClass: PageTitleStrategy },
   ],
 };

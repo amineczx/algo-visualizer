@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard, authGuard, guestGuard } from './core/auth/auth.guards';
 
 /**
  * Every page is lazy loaded (its own JS chunk, downloaded on first visit). Pages that are not built
@@ -29,17 +30,27 @@ export const routes: Routes = [
   { path: 'leaderboard', title: 'Classement', loadComponent: placeholder },
 
   // guests only
-  { path: 'login', title: 'Connexion', loadComponent: placeholder },
-  { path: 'register', title: 'Inscription', loadComponent: placeholder },
+  {
+    path: 'login',
+    title: 'Connexion',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login-page.component').then((m) => m.LoginPageComponent),
+  },
+  {
+    path: 'register',
+    title: 'Inscription',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/register-page.component').then((m) => m.RegisterPageComponent),
+  },
 
   // signed-in users
-  { path: 'progress', title: 'Ma progression', loadComponent: placeholder },
-  { path: 'history', title: 'Mon historique', loadComponent: placeholder },
-  { path: 'my-scenarios', title: 'Mes scénarios', loadComponent: placeholder },
-  { path: 'profile', title: 'Mon profil', loadComponent: placeholder },
+  { path: 'progress', canActivate: [authGuard], title: 'Ma progression', loadComponent: placeholder },
+  { path: 'history', canActivate: [authGuard], title: 'Mon historique', loadComponent: placeholder },
+  { path: 'my-scenarios', canActivate: [authGuard], title: 'Mes scénarios', loadComponent: placeholder },
+  { path: 'profile', canActivate: [authGuard], title: 'Mon profil', loadComponent: placeholder },
 
   // administrators
-  { path: 'admin', title: 'Administration', loadComponent: placeholder },
+  { path: 'admin', canActivate: [adminGuard], title: 'Administration', loadComponent: placeholder },
 
   {
     path: '**',

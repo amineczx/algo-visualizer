@@ -1,0 +1,56 @@
+.auth {
+  display: grid;
+  place-items: start center;
+  padding: 48px 20px 64px;
+}
+
+.auth-card {
+  width: min(440px, 100%);
+  padding: 32px 28px;
+}
+
+.auth-card h1 {
+  margin-bottom: 4px;
+  font-size: 1.6rem;
+}
+
+.lead {
+  margin-bottom: 24px;
+  color: var(--text-muted);
+}
+
+.password {
+  position: relative;
+
+  .input {
+    padding-right: 44px;
+  }
+
+  button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+  }
+}
+
+.submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.switch {
+  margin: 20px 0 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.demo {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
